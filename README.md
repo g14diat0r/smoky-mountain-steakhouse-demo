@@ -1,0 +1,128 @@
+# Smoky Mountain
+
+Standalone static website for **Smoky Mountain**, a fictional ultra-high-end mountain steakhouse. This is a portfolio demo by mitchellmanelius.studio.
+
+Voice of the house: **Fire. Oak. Time.**
+
+The site is a closed mockup. It does not take reservations, payments, inquiries, or messages.
+
+## Repository structure
+
+```
+.
+├── README.md
+├── SECURITY.md
+├── package.json
+├── .github/workflows/ci.yml
+├── tests/
+│   └── site.test.js
+└── site/
+    ├── index.html
+    ├── 404.html
+    ├── robots.txt
+    ├── _headers
+    ├── .well-known/security.txt
+    ├── story/index.html
+    ├── menus/index.html
+    ├── cellar/index.html
+    ├── private-dining/index.html
+    ├── reservations/index.html
+    ├── styles/
+    │   ├── tokens.css
+    │   ├── layout.css
+    │   └── components.css
+    ├── scripts/
+    │   └── menus.js
+    └── assets/
+        ├── favicon.svg
+        ├── monogram.svg
+        └── renders/
+            ├── hero-dining-room.svg
+            ├── hearth-kitchen.svg
+            ├── private-oak-vault.svg
+            └── cellar-wall.svg
+```
+
+Pages:
+
+- Home: `site/index.html`
+- Our Story: `site/story/index.html`
+- Menus: `site/menus/index.html` with Dinner, Dry-Aged Cuts, Cellar, and Tasting tabs
+- The Cellar: `site/cellar/index.html`
+- Private Dining and Catering: `site/private-dining/index.html`
+- Reservations: `site/reservations/index.html`
+- Not found: `site/404.html` with root-absolute asset paths for nested misses
+
+## Local preview
+
+From the repository root:
+
+```bash
+python3 -m http.server 4173 --directory site
+```
+
+Then open the local preview in a browser. That preview is for development only. It is not linked from the site.
+
+## Tests
+
+The test suite uses the Node.js built-in test runner. There are no npm dependencies.
+
+```bash
+npm test
+```
+
+The tests confirm search-engine exclusion, the studio return link, the demo label, inert forms, local-only assets, resolved internal links, deny-by-default headers, and the absence of forbidden copy. CI runs the same `npm test` command with read-only repository permissions.
+
+## Render slot drop-in guide
+
+Interior photography is reserved for later Blender 5.3.1 stills. Until those files arrive, each slot uses a labeled SVG line-art placeholder in `site/assets/renders/`.
+
+| Slot attribute | Current file | Frame | Intended final still |
+| --- | --- | --- | --- |
+| `data-render-slot="hero-dining-room"` | `site/assets/renders/hero-dining-room.svg` | 16:9 | Main dining room |
+| `data-render-slot="hearth-kitchen"` | `site/assets/renders/hearth-kitchen.svg` | 4:3 | Hearth and kitchen |
+| `data-render-slot="private-oak-vault"` | `site/assets/renders/private-oak-vault.svg` | 4:3 | Private oak vault |
+| `data-render-slot="cellar-wall"` | `site/assets/renders/cellar-wall.svg` | 4:3 | Cellar wall |
+
+Drop-in steps for the final interior stills:
+
+1. Export the final still as PNG or WebP at the same aspect ratio as the slot. Hero: 16:9. Gallery rooms: 4:3.
+2. Place the file in `site/assets/renders/` using the same stem, for example `hero-dining-room.webp`.
+3. Update only the matching `img` `src` value so it points at the new file. Keep the `data-render-slot` attribute, width, height, and figure wrapper.
+4. Leave the CSS aspect-ratio rules in place. The layout does not need a refactor.
+
+Each placeholder is labeled **Interior Render Slot (Blender 5.3.1 Ready)** so the stand-in art cannot be mistaken for a finished photograph.
+
+## Design notes
+
+The rooms are drawn as a warm mountain steakhouse interior: dark oak and timber, honed slate and stone, hearth and ember glow, matte black, and restrained champagne gold.
+
+The monogram follows the studio sketch:
+
+- An angular twin-peak mountain line forming an **M**
+- A compact crossed-logs fire pit centered beneath the valley
+- A single sweeping **S**-shaped ribbon of smoke rising through the peaks
+
+Type uses a classic serif and clean sans system stack. No hosted fonts are loaded.
+
+## Security guarantees
+
+- The only outbound link is `https://mitchellmanelius.studio`.
+- No other external links, CDNs, or third-party fonts are used.
+- Standalone SVG files declare the standard SVG namespace so browsers can render them as images. That namespace is not a navigable link.
+- Every page carries `noindex, nofollow`.
+- `site/robots.txt` disallows `/` for every user agent.
+- `site/_headers` sets a deny-by-default Content Security Policy with `default-src 'none'`, `connect-src 'none'`, `form-action 'none'`, and `base-uri 'none'`, plus HSTS, `X-Robots-Tag`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, and cross-origin isolation headers.
+- Favicons and SVG graphics are local files under `site/assets/`. HTML and CSS contain no `data:` URIs.
+- Forms have no `action` URL. Every form control is disabled. Scripts never call `fetch` or `XMLHttpRequest`.
+- `SECURITY.md` and `site/.well-known/security.txt` document how to report a concern.
+- Every form surface is labeled: **Demo mockup: forms and checkout are disabled.**
+- Markup uses external CSS and JavaScript only. There are no inline scripts and no inline style attributes.
+- Copy avoids real personal addresses, phone numbers, and email addresses. The house is fictional.
+
+## Demo labeling
+
+Every page includes a slim utility bar:
+
+- Left: **Return to mitchellmanelius.studio**
+- Right: **DEMO MOCKUP · Built by mitchellmanelius.studio**

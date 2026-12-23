@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="heroSlotTitle heroSlotDesc">
+  <title id="heroSlotTitle">Interior Render Slot (Blender 5.3.1 Ready)</title>
+  <desc id="heroSlotDesc">Architectural line-art placeholder for the main dining room hero render.</desc>
+  <defs>
+    <linearGradient id="heroOak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2A1C14"/>
+      <stop offset="55%" stop-color="#1A120E"/>
+      <stop offset="100%" stop-color="#0D0D0D"/>
+    </linearGradient>
+    <radialGradient id="heroEmber" cx="50%" cy="62%" r="42%">
+      <stop offset="0%" stop-color="#C45C2A" stop-opacity="0.38"/>
+      <stop offset="45%" stop-color="#8C3A1A" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0D0D0D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="heroSlate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3A3733"/>
+      <stop offset="100%" stop-color="#242220"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#heroOak)"/>
+  <rect width="1600" height="900" fill="url(#heroEmber)"/>
+  <g fill="none" stroke="#C6A15B" stroke-opacity="0.55" stroke-width="1.4">
+    <path d="M80 120 H1520"/>
+    <path d="M80 120 V780"/>
+    <path d="M1520 120 V780"/>
+    <path d="M80 780 H1520"/>
+    <path d="M200 120 L260 220"/>
+    <path d="M1400 120 L1340 220"/>
+    <path d="M260 220 H1340"/>
+    <path d="M320 220 V520"/>
+    <path d="M1280 220 V520"/>
+    <path d="M320 520 H1280"/>
+    <path d="M420 220 L420 520"/>
+    <path d="M1180 220 L1180 520"/>
+    <path d="M520 260 H1080 V470 H520 Z"/>
+    <path d="M560 300 H1040"/>
+    <path d="M560 340 H1040"/>
+    <path d="M700 360 H900 V470"/>
+    <path d="M740 390 H860"/>
+    <circle cx="800" cy="410" r="18"/>
+    <path d="M800 392 V372"/>
+    <path d="M788 378 L800 360 L812 378"/>
+  </g>
+  <path d="M80 620 L1520 620 L1520 780 L80 780 Z" fill="url(#heroSlate)" opacity="0.85"/>
+  <g fill="none" stroke="#E3C98A" stroke-opacity="0.42" stroke-width="1.2">
+    <path d="M80 620 H1520"/>
+    <path d="M180 620 L120 780"/>
+    <path d="M420 620 L380 780"/>
+    <path d="M800 620 V780"/>
+    <path d="M1180 620 L1220 780"/>
+    <path d="M1420 620 L1480 780"/>
+    <rect x="250" y="560" width="180" height="18" rx="2"/>
+    <rect x="710" y="548" width="180" height="18" rx="2"/>
+    <rect x="1170" y="560" width="180" height="18" rx="2"/>
+    <path d="M270 578 V620"/>
+    <path d="M410 578 V620"/>
+    <path d="M730 566 V620"/>
+    <path d="M870 566 V620"/>
+    <path d="M1190 578 V620"/>
+    <path d="M1330 578 V620"/>
+  </g>
+  <g fill="#E3C98A" fill-opacity="0.18">
+    <ellipse cx="340" cy="548" rx="10" ry="16"/>
+    <ellipse cx="800" cy="536" rx="10" ry="16"/>
+    <ellipse cx="1260" cy="548" rx="10" ry="16"/>
+  </g>
+</svg>
+

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="cellarSlotTitle cellarSlotDesc">
+  <title id="cellarSlotTitle">Interior Render Slot (Blender 5.3.1 Ready)</title>
+  <desc id="cellarSlotDesc">Architectural line-art placeholder for the cellar wall render.</desc>
+  <defs>
+    <linearGradient id="cellarStone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2C2A28"/>
+      <stop offset="100%" stop-color="#12100E"/>
+    </linearGradient>
+    <radialGradient id="cellarGlow" cx="50%" cy="48%" r="40%">
+      <stop offset="0%" stop-color="#C6A15B" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#0D0D0D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#cellarStone)"/>
+  <rect width="1200" height="900" fill="url(#cellarGlow)"/>
+  <g fill="none" stroke="#C6A15B" stroke-opacity="0.5" stroke-width="1.4">
+    <path d="M70 90 H1130 V780 H70 Z"/>
+    <path d="M140 150 H1060 V680 H140 Z"/>
+    <path d="M140 230 H1060"/>
+    <path d="M140 310 H1060"/>
+    <path d="M140 390 H1060"/>
+    <path d="M140 470 H1060"/>
+    <path d="M140 550 H1060"/>
+    <path d="M140 630 H1060"/>
+    <path d="M230 150 V680"/>
+    <path d="M320 150 V680"/>
+    <path d="M410 150 V680"/>
+    <path d="M500 150 V680"/>
+    <path d="M590 150 V680"/>
+    <path d="M680 150 V680"/>
+    <path d="M770 150 V680"/>
+    <path d="M860 150 V680"/>
+    <path d="M950 150 V680"/>
+  </g>
+  <g fill="none" stroke="#E3C98A" stroke-opacity="0.38" stroke-width="1.2">
+    <ellipse cx="185" cy="190" rx="16" ry="28"/>
+    <ellipse cx="275" cy="190" rx="16" ry="28"/>
+    <ellipse cx="365" cy="190" rx="16" ry="28"/>
+    <ellipse cx="455" cy="190" rx="16" ry="28"/>
+    <ellipse cx="545" cy="190" rx="16" ry="28"/>
+    <ellipse cx="635" cy="190" rx="16" ry="28"/>
+    <ellipse cx="725" cy="190" rx="16" ry="28"/>
+    <ellipse cx="815" cy="190" rx="16" ry="28"/>
+    <ellipse cx="905" cy="190" rx="16" ry="28"/>
+    <ellipse cx="995" cy="190" rx="16" ry="28"/>
+    <ellipse cx="185" cy="270" rx="16" ry="28"/>
+    <ellipse cx="275" cy="270" rx="16" ry="28"/>
+    <ellipse cx="365" cy="270" rx="16" ry="28"/>
+    <ellipse cx="455" cy="270" rx="16" ry="28"/>
+    <ellipse cx="545" cy="270" rx="16" ry="28"/>
+    <ellipse cx="635" cy="270" rx="16" ry="28"/>
+    <ellipse cx="725" cy="270" rx="16" ry="28"/>
+    <ellipse cx="815" cy="270" rx="16" ry="28"/>
+    <ellipse cx="905" cy="270" rx="16" ry="28"/>
+    <ellipse cx="995" cy="270" rx="16" ry="28"/>
+    <ellipse cx="185" cy="350" rx="16" ry="28"/>
+    <ellipse cx="275" cy="350" rx="16" ry="28"/>
+    <ellipse cx="365" cy="350" rx="16" ry="28"/>
+    <ellipse cx="455" cy="350" rx="16" ry="28"/>
+    <ellipse cx="545" cy="350" rx="16" ry="28"/>
+    <ellipse cx="635" cy="350" rx="16" ry="28"/>
+    <ellipse cx="725" cy="350" rx="16" ry="28"/>
+    <ellipse cx="815" cy="350" rx="16" ry="28"/>
+    <ellipse cx="905" cy="350" rx="16" ry="28"/>
+    <ellipse cx="995" cy="350" rx="16" ry="28"/>
+    <ellipse cx="185" cy="430" rx="16" ry="28"/>
+    <ellipse cx="275" cy="430" rx="16" ry="28"/>
+    <ellipse cx="365" cy="430" rx="16" ry="28"/>
+    <ellipse cx="455" cy="430" rx="16" ry="28"/>
+    <ellipse cx="545" cy="430" rx="16" ry="28"/>
+    <ellipse cx="635" cy="430" rx="16" ry="28"/>
+    <ellipse cx="725" cy="430" rx="16" ry="28"/>
+    <ellipse cx="815" cy="430" rx="16" ry="28"/>
+    <ellipse cx="905" cy="430" rx="16" ry="28"/>
+    <ellipse cx="995" cy="430" rx="16" ry="28"/>
+    <ellipse cx="185" cy="510" rx="16" ry="28"/>
+    <ellipse cx="275" cy="510" rx="16" ry="28"/>
+    <ellipse cx="365" cy="510" rx="16" ry="28"/>
+    <ellipse cx="455" cy="510" rx="16" ry="28"/>
+    <ellipse cx="545" cy="510" rx="16" ry="28"/>
+    <ellipse cx="635" cy="510" rx="16" ry="28"/>
+    <ellipse cx="725" cy="510" rx="16" ry="28"/>
+    <ellipse cx="815" cy="510" rx="16" ry="28"/>
+    <ellipse cx="905" cy="510" rx="16" ry="28"/>
+    <ellipse cx="995" cy="510" rx="16" ry="28"/>
+    <ellipse cx="185" cy="590" rx="16" ry="28"/>
+    <ellipse cx="275" cy="590" rx="16" ry="28"/>
+    <ellipse cx="365" cy="590" rx="16" ry="28"/>
+    <ellipse cx="455" cy="590" rx="16" ry="28"/>
+    <ellipse cx="545" cy="590" rx="16" ry="28"/>
+    <ellipse cx="635" cy="590" rx="16" ry="28"/>
+    <ellipse cx="725" cy="590" rx="16" ry="28"/>
+    <ellipse cx="815" cy="590" rx="16" ry="28"/>
+    <ellipse cx="905" cy="590" rx="16" ry="28"/>
+    <ellipse cx="995" cy="590" rx="16" ry="28"/>
+  </g>
+  <path d="M70 680 L1130 680 L1130 780 L70 780 Z" fill="#242220" opacity="0.9"/>
+  <text x="600" y="848" text-anchor="middle" fill="#C6A15B" font-family="Helvetica, Arial, sans-serif" font-size="16" letter-spacing="3">CELLAR WALL  ·  4:3</text>
+</svg>

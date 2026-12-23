@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Reservations | Smoky Mountain</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/layout.css">
+  <link rel="stylesheet" href="../styles/components.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="utility-bar">
+    <a class="utility-bar__return" href="https://mitchellmanelius.studio" rel="noopener noreferrer">Return to mitchellmanelius.studio</a>
+    <p class="utility-bar__badge">DEMO MOCKUP · Built by mitchellmanelius.studio</p>
+  </div>
+  <header class="site-header">
+    <a class="brand" href="../index.html">
+      <img class="brand__mark" src="../assets/monogram.svg" width="50" height="54" alt="">
+      <span>
+        <p class="brand__name">Smoky Mountain</p>
+        <p class="brand__tag">Fire. Oak. Time.</p>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../story/">Our Story</a></li>
+        <li><a href="../menus/">Menus</a></li>
+        <li><a href="../cellar/">The Cellar</a></li>
+        <li><a href="../private-dining/">Private Dining</a></li>
+        <li><a href="./" aria-current="page">Reservations</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="content">
+    <header class="page-hero">
+      <div class="wrap wrap--narrow">
+        <p class="kicker">Reservations</p>
+        <h1>A table by the fire.</h1>
+        <hr class="rule">
+        <p class="lede">The house is reservation only. This page is a demo mockup, so no booking can be made.</p>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="wrap split">
+        <div>
+          <h2>Evenings</h2>
+          <ul class="hours">
+            <li><span>Wednesday to Sunday</span><span>Seating from dusk</span></li>
+            <li><span>Monday and Tuesday</span><span>The hearth rests</span></li>
+            <li><span>Dress</span><span>Quiet, considered</span></li>
+            <li><span>Arrival</span><span>The address is shared with confirmed guests</span></li>
+          </ul>
+          <p>Dining room, hearth counter, or chef's table. Each seat faces the work of fire and oak.</p>
+        </div>
+        <div>
+          <h2>Table request</h2>
+          <p class="demo-notice" id="reserve-notice" data-demo-notice tabindex="-1">Demo mockup: forms and checkout are disabled.</p>
+          <form class="form" data-demo-form novalidate>
+            <fieldset disabled>
+              <label>
+                Evening
+                <input type="date" name="evening">
+              </label>
+              <label>
+                Party size
+                <select name="party">
+                  <option>2 guests</option>
+                  <option>3 guests</option>
+                  <option>4 guests</option>
+                  <option>5 guests</option>
+                  <option>6 guests</option>
+                </select>
+              </label>
+              <label>
+                Seating
+                <select name="seating">
+                  <option>Dining room</option>
+                  <option>Hearth counter</option>
+                  <option>Chef's table</option>
+                </select>
+              </label>
+              <label>
+                Guest name
+                <input type="text" name="guest" autocomplete="off">
+              </label>
+              <button class="btn" type="submit" disabled>Request table</button>
+            </fieldset>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Smoky Mountain</p>
+    <p>Fire. Oak. Time.</p>
+    <p>Fictional portfolio demo. No reservations are accepted.</p>
+    <p>Demo mockup: forms and checkout are disabled.</p>
+  </footer>
+  <script src="../scripts/menus.js"></script>
+</body>
+</html>

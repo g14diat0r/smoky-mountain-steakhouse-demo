@@ -1,0 +1,41 @@
+:root {
+  --matte-black: #0d0d0d;
+  --ink: #14110f;
+  --oak-deep: #241810;
+  --oak: #3b2a1e;
+  --oak-mid: #4a3426;
+  --timber: #5c4332;
+  --slate: #2c2a28;
+  --slate-honed: #3a3733;
+  --stone: #4e4a45;
+  --ember: #c45c2a;
+  --ember-glow: #e08a45;
+  --gold: #c6a15b;
+  --champagne: #e3c98a;
+  --bronze: #8c6a2f;
+  --ivory: #f2ebdd;
+  --ivory-dim: #cfc4b0;
+  --steel: #b8bcc0;
+  --line: rgba(227, 201, 138, 0.28);
+  --line-strong: rgba(227, 201, 138, 0.55);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --ember-wash: rgba(196, 92, 42, 0.18);
+  --focus: #e3c98a;
+
+  --font-display: "Palatino Linotype", Palatino, "Iowan Old Style", "Book Antiqua", Georgia, "Times New Roman", serif;
+  --font-sans: "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --space-1: 0.35rem;
+  --space-2: 0.7rem;
+  --space-3: 1.1rem;
+  --space-4: 1.7rem;
+  --space-5: 2.6rem;
+  --space-6: 4rem;
+  --space-7: 6rem;
+
+  --measure: 68rem;
+  --measure-narrow: 42rem;
+  --radius: 2px;
+  --utility-h: 2.15rem;
+  --header-h: 5.4rem;
+}

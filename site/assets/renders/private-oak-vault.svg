@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="vaultSlotTitle vaultSlotDesc">
+  <title id="vaultSlotTitle">Interior Render Slot (Blender 5.3.1 Ready)</title>
+  <desc id="vaultSlotDesc">Architectural line-art placeholder for the private oak vault render.</desc>
+  <defs>
+    <linearGradient id="vaultOak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B2A1E"/>
+      <stop offset="50%" stop-color="#241810"/>
+      <stop offset="100%" stop-color="#0D0D0D"/>
+    </linearGradient>
+    <radialGradient id="vaultGlow" cx="50%" cy="40%" r="36%">
+      <stop offset="0%" stop-color="#E3C98A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0D0D0D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#vaultOak)"/>
+  <rect width="1200" height="900" fill="url(#vaultGlow)"/>
+  <g fill="none" stroke="#C6A15B" stroke-opacity="0.55" stroke-width="1.5">
+    <path d="M70 90 H1130 V780 H70 Z"/>
+    <path d="M70 90 L150 170"/>
+    <path d="M1130 90 L1050 170"/>
+    <path d="M150 170 H1050 V640 H150 Z"/>
+    <path d="M210 170 V640"/>
+    <path d="M270 170 V640"/>
+    <path d="M330 170 V640"/>
+    <path d="M870 170 V640"/>
+    <path d="M930 170 V640"/>
+    <path d="M990 170 V640"/>
+    <path d="M150 250 H1050"/>
+    <path d="M150 330 H1050"/>
+    <path d="M560 90 V150"/>
+    <path d="M640 90 V150"/>
+    <path d="M540 150 H660 L640 190 H560 Z"/>
+    <ellipse cx="600" cy="430" rx="250" ry="46"/>
+    <path d="M350 430 V520"/>
+    <path d="M850 430 V520"/>
+    <path d="M420 470 V545"/>
+    <path d="M780 470 V545"/>
+    <path d="M500 478 V552"/>
+    <path d="M700 478 V552"/>
+  </g>
+  <g fill="#E3C98A" fill-opacity="0.16">
+    <ellipse cx="500" cy="418" rx="8" ry="13"/>
+    <ellipse cx="600" cy="412" rx="8" ry="13"/>
+    <ellipse cx="700" cy="418" rx="8" ry="13"/>
+  </g>
+  <path d="M70 640 L1130 640 L1130 780 L70 780 Z" fill="#2A2724" opacity="0.88"/>
+  <g fill="none" stroke="#E3C98A" stroke-opacity="0.32" stroke-width="1.1">
+    <path d="M70 640 H1130"/>
+    <path d="M240 640 L190 780"/>
+    <path d="M600 640 V780"/>
+    <path d="M960 640 L1010 780"/>
+  </g>
+  <text x="600" y="848" text-anchor="middle" fill="#C6A15B" font-family="Helvetica, Arial, sans-serif" font-size="16" letter-spacing="3">PRIVATE OAK VAULT  ·  4:3</text>
+</svg>

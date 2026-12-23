@@ -1,0 +1,9 @@
+{
+  "name": "smoky-mountain",
+  "private": true,
+  "description": "Standalone static demo site for the fictional Smoky Mountain steakhouse.",
+  "scripts": {
+    "test": "node --test tests/site.test.js",
+    "serve": "python3 -m http.server 4173 --directory site"
+  }
+}

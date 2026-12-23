@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Private Dining and Catering | Smoky Mountain</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/layout.css">
+  <link rel="stylesheet" href="../styles/components.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="utility-bar">
+    <a class="utility-bar__return" href="https://mitchellmanelius.studio" rel="noopener noreferrer">Return to mitchellmanelius.studio</a>
+    <p class="utility-bar__badge">DEMO MOCKUP · Built by mitchellmanelius.studio</p>
+  </div>
+  <header class="site-header">
+    <a class="brand" href="../index.html">
+      <img class="brand__mark" src="../assets/monogram.svg" width="50" height="54" alt="">
+      <span>
+        <p class="brand__name">Smoky Mountain</p>
+        <p class="brand__tag">Fire. Oak. Time.</p>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <ul>
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../story/">Our Story</a></li>
+        <li><a href="../menus/">Menus</a></li>
+        <li><a href="../cellar/">The Cellar</a></li>
+        <li><a href="./" aria-current="page">Private Dining</a></li>
+        <li><a href="../reservations/">Reservations</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="content">
+    <header class="page-hero">
+      <div class="wrap wrap--narrow">
+        <p class="kicker">Private dining and catering</p>
+        <h1>Oak doors. One table.</h1>
+        <hr class="rule">
+        <p class="lede">Closed rooms for quiet evenings, and a catering study for gatherings beyond the house.</p>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="wrap split">
+        <figure class="render-slot render-slot--gallery" data-render-slot="private-oak-vault">
+          <img src="../assets/renders/private-oak-vault.svg" width="1200" height="900" alt="Interior Render Slot (Blender 5.3.1 Ready): private oak vault">
+          <figcaption>Interior Render Slot (Blender 5.3.1 Ready)</figcaption>
+        </figure>
+        <div class="stack">
+          <article class="card">
+            <h2>The Oak Vault</h2>
+            <p>Eight guests. Dark oak paneling, a single long table, one pendant of warm light.</p>
+          </article>
+          <article class="card">
+            <h2>Hearth Alcove</h2>
+            <p>Six guests. A side room that still hears the fire.</p>
+          </article>
+          <article class="card">
+            <h2>The Long Table</h2>
+            <p>Fourteen guests. For a slower celebration, with carving from the hearth.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--oak">
+      <div class="wrap wrap--narrow">
+        <h2>Private dining inquiry</h2>
+        <p class="demo-notice" id="private-notice" data-demo-notice tabindex="-1">Demo mockup: forms and checkout are disabled.</p>
+        <form class="form" data-demo-form novalidate>
+          <fieldset disabled>
+            <label>
+              Room
+              <select name="room">
+                <option>The Oak Vault</option>
+                <option>Hearth Alcove</option>
+                <option>The Long Table</option>
+              </select>
+            </label>
+            <label>
+              Occasion
+              <input type="text" name="occasion" autocomplete="off">
+            </label>
+            <label>
+              Guest count
+              <input type="number" name="guests" min="2" max="14" value="6">
+            </label>
+            <label>
+              Preferred evening
+              <input type="date" name="date">
+            </label>
+            <label>
+              Notes
+              <textarea name="notes"></textarea>
+            </label>
+            <button class="btn" type="submit" disabled>Send inquiry</button>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap wrap--narrow">
+        <h2>Catering request</h2>
+        <p>Hearth cooking for a private gathering. This form is a visual study only.</p>
+        <p class="demo-notice" id="catering-notice" data-demo-notice tabindex="-1">Demo mockup: forms and checkout are disabled.</p>
+        <form class="form" data-demo-form novalidate>
+          <fieldset disabled>
+            <label>
+              Event type
+              <input type="text" name="event" autocomplete="off">
+            </label>
+            <label>
+              Guest count
+              <input type="number" name="catering-guests" min="8" max="80" value="20">
+            </label>
+            <label>
+              Menu preference
+              <select name="menu">
+                <option>Dry-aged cuts</option>
+                <option>Tasting service</option>
+                <option>Hearth supper</option>
+              </select>
+            </label>
+            <label>
+              Preferred date
+              <input type="date" name="catering-date">
+            </label>
+            <button class="btn" type="submit" disabled>Request catering</button>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Smoky Mountain</p>
+    <p>Fire. Oak. Time.</p>
+    <p>Fictional portfolio demo. No reservations are accepted.</p>
+    <p>Demo mockup: forms and checkout are disabled.</p>
+  </footer>
+  <script src="../scripts/menus.js"></script>
+</body>
+</html>

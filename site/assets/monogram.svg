@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 260" role="img" aria-labelledby="monogramTitle">
+  <title id="monogramTitle">Smoky Mountain monogram: twin-peak M, fire pit, and S-shaped smoke</title>
+  <g fill="none" stroke="#E3C98A" stroke-linecap="round" stroke-linejoin="miter">
+    <path d="M24 188 L72 34 L120 172 L168 34 L216 188" stroke-width="4.2"/>
+  </g>
+  <g fill="none" stroke="#E3C98A" stroke-linecap="round">
+    <path d="M90 214 L150 232" stroke-width="3.4"/>
+    <path d="M150 214 L90 232" stroke-width="3.4"/>
+  </g>
+  <path d="M120 208 C110 196 113 184 120 170 C127 184 130 196 120 208 Z" fill="#E3C98A"/>
+  <path d="M120 200 C115 193 116 186 120 178 C124 186 125 193 120 200 Z" fill="#C6A15B"/>
+  <path d="M120 172 C96 164 84 148 104 132 C126 114 154 118 144 94 C134 72 98 74 112 50 C122 32 150 26 160 14" fill="none" stroke="#E3C98A" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
