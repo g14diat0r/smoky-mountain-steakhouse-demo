@@ -107,7 +107,7 @@ Type uses a classic serif and clean sans system stack. No hosted fonts are loade
 
 ## Security guarantees
 
-- The only outbound link is `https://mitchellmanelius.studio`.
+- The only outbound link is `https://mitchellmanelius.studio/portfolio/mock-businesses/`.
 - No other external links, CDNs, or third-party fonts are used.
 - Standalone SVG files declare the standard SVG namespace so browsers can render them as images. That namespace is not a navigable link.
 - Every page carries `noindex, nofollow`.

@@ -6,7 +6,7 @@ const { execFileSync } = require("node:child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 const SITE = path.join(ROOT, "site");
-const ALLOWED_EXTERNAL = "https://mitchellmanelius.studio";
+const ALLOWED_EXTERNAL = "https://mitchellmanelius.studio/portfolio/mock-businesses/";
 const ALLOWED_EMAIL = "founder@mitchellmanelius.studio";
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
@@ -265,7 +265,7 @@ describe("Smoky Mountain static site", () => {
       const rel = path.relative(ROOT, file);
       assert.match(
         html,
-        /href=["']https:\/\/mitchellmanelius\.studio["'][^>]*>\s*Return to mitchellmanelius\.studio\s*</,
+        /href=["']https:\/\/mitchellmanelius\.studio\/portfolio\/mock-businesses\/["'][^>]*>\s*Return to mitchellmanelius\.studio\s*</,
         rel + " is missing the return link"
       );
       assert.match(
@@ -442,7 +442,7 @@ describe("Smoky Mountain static site", () => {
     assert.match(html, /href=["']\/assets\/favicon\.svg["']/);
     assert.match(html, /src=["']\/assets\/monogram\.svg["']/);
     assert.match(html, /src=["']\/scripts\/menus\.js["']/);
-    assert.doesNotMatch(html, /(?:href|src)=["'](?!\/|https:\/\/mitchellmanelius\.studio|#)/);
+    assert.doesNotMatch(html, /(?:href|src)=["'](?!\/|https:\/\/mitchellmanelius\.studio\/portfolio\/mock-businesses\/|#)/);
   });
 
   it("wires the Blender render slots to local placeholder art", () => {
