@@ -252,6 +252,12 @@ main {
   gap: var(--space-4);
 }
 
+@media (min-width: 901px) {
+  .gallery--exterior {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 .site-footer {
   padding: var(--space-5) 1.4rem var(--space-6);
   background: #0a0908;

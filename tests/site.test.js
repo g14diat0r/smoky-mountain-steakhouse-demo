@@ -445,11 +445,8 @@ describe("Smoky Mountain static site", () => {
     assert.doesNotMatch(html, /(?:href|src)=["'](?!\/|https:\/\/mitchellmanelius\.studio\/portfolio\/mock-businesses\/|#)/);
   });
 
-  it("wires the Blender render slots to local placeholder art", () => {
-    const home = read(path.join(SITE, "index.html"));
-    assert.match(home, /data-render-slot=["']hero-dining-room["']/);
+  it("wires the remaining Blender render slots to local placeholder art", () => {
     const slots = [
-      ["hero-dining-room", "assets/renders/hero-dining-room.svg"],
       ["hearth-kitchen", "assets/renders/hearth-kitchen.svg"],
       ["private-oak-vault", "assets/renders/private-oak-vault.svg"],
       ["cellar-wall", "assets/renders/cellar-wall.svg"],
@@ -462,8 +459,75 @@ describe("Smoky Mountain static site", () => {
       assert.match(svg, /xmlns=["']http:\/\/www\.w3\.org\/2000\/svg["']/);
       assert.match(svg, /Interior Render Slot \(Blender 5\.3\.1 Ready\)/);
     }
+    const actualSlots = collectAttrs(allHtml, "data-render-slot");
+    assert.deepEqual([...new Set(actualSlots)].sort(), slots.map(([slot]) => slot).sort());
     assert.equal(fs.existsSync(path.join(SITE, "assets/favicon.svg")), true);
     assert.equal(fs.existsSync(path.join(SITE, "assets/monogram.svg")), true);
+  });
+
+  it("uses the three local approved WebP renders in the hero and exterior gallery", () => {
+    const home = read(path.join(SITE, "index.html"));
+    for (const view of ["interior", "across-street", "storefront"]) {
+      const asset = "assets/renders/smoky-mountain-" + view + ".webp";
+      const full = path.join(SITE, asset);
+      assert.equal(fs.existsSync(full), true, asset + " is missing");
+      const data = fs.readFileSync(full);
+      assert.equal(data.toString("ascii", 0, 4), "RIFF", asset);
+      assert.equal(data.toString("ascii", 8, 12), "WEBP", asset);
+
+      const imgs = (home.match(/<img\b[^>]*>/gi) || []).filter((tag) =>
+        tag.includes('src="' + asset + '"')
+      );
+      assert.equal(imgs.length, 1, asset + " must be referenced once on the home page");
+      const img = imgs[0];
+      assert.match(img, /\balt="[^"]*[A-Za-z][^"]*"/);
+      assert.doesNotMatch(img, /Render Slot/i);
+      assert.match(img, /\bwidth="1920"/);
+      assert.match(img, /\bheight="1080"/);
+    }
+
+    const figures = home.match(/<figure\b[\s\S]*?<\/figure>/gi) || [];
+    const hero = figures.find((figure) => figure.includes("smoky-mountain-interior.webp"));
+    assert.ok(hero, "hero figure is missing");
+    assert.match(hero, /^<figure class="[^"]*\brender-slot--hero\b/);
+    assert.match(hero, /<img\b[^>]*\bloading="eager"/);
+
+    const gallery = home.match(/<div class="gallery gallery--exterior">([\s\S]*?)<\/div>/);
+    assert.ok(gallery, "exterior gallery is missing");
+    const exterior = gallery[1].match(/<figure\b[\s\S]*?<\/figure>/gi) || [];
+    assert.equal(exterior.length, 2);
+    for (const [index, view] of ["across-street", "storefront"].entries()) {
+      assert.ok(exterior[index].includes('src="assets/renders/smoky-mountain-' + view + '.webp"'));
+      assert.match(exterior[index], /<img\b[^>]*\bloading="lazy"/);
+      assert.match(exterior[index], /<figcaption>[^<]+<\/figcaption>/);
+    }
+  });
+
+  it("removes the former dining room placeholder and every reference to it", () => {
+    assert.equal(fs.existsSync(path.join(SITE, "assets/renders/hero-dining-room.svg")), false);
+    for (const file of htmlFiles().concat(cssFiles(), jsFiles())) {
+      assert.doesNotMatch(read(file), /hero-dining-room/, path.relative(ROOT, file));
+    }
+  });
+
+  it("gives every page a unique non-empty meta description", () => {
+    const files = htmlFiles();
+    assert.equal(files.length, PAGES.length);
+    const descriptions = new Set();
+    for (const file of files) {
+      const name = path.relative(SITE, file);
+      const head = read(file).match(/<head\b[^>]*>([\s\S]*?)<\/head>/i);
+      assert.ok(head, name + " has no head");
+      const tags = (head[1].match(/<meta\b[^>]*>/gi) || []).filter((tag) =>
+        /\bname\s*=\s*["']description["']/i.test(tag)
+      );
+      assert.equal(tags.length, 1, name + " must have exactly one meta description");
+      const content = tags[0].match(/\bcontent\s*=\s*"([^"]*)"/i);
+      assert.ok(content && content[1].trim(), name + " has an empty meta description");
+      const description = content[1].trim().toLowerCase();
+      assert.equal(descriptions.has(description), false, name + " repeats a meta description");
+      descriptions.add(description);
+    }
   });
 
   it("exposes accessible menu tabs", () => {

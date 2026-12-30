@@ -37,7 +37,9 @@ The site is a closed mockup. It does not take reservations, payments, inquiries,
         ├── favicon.svg
         ├── monogram.svg
         └── renders/
-            ├── hero-dining-room.svg
+            ├── smoky-mountain-across-street.webp
+            ├── smoky-mountain-storefront.webp
+            ├── smoky-mountain-interior.webp
             ├── hearth-kitchen.svg
             ├── private-oak-vault.svg
             └── cellar-wall.svg
@@ -75,19 +77,18 @@ The tests confirm search-engine exclusion, the studio return link, the demo labe
 
 ## Render slot drop-in guide
 
-Interior photography is reserved for later Blender 5.3.1 stills. Until those files arrive, each slot uses a labeled SVG line-art placeholder in `site/assets/renders/`.
+The home hero uses the approved interior render, and the home exterior gallery uses the approved across-street and storefront renders. The three remaining interior slots use labeled SVG line-art placeholders in `site/assets/renders/`.
 
 | Slot attribute | Current file | Frame | Intended final still |
 | --- | --- | --- | --- |
-| `data-render-slot="hero-dining-room"` | `site/assets/renders/hero-dining-room.svg` | 16:9 | Main dining room |
 | `data-render-slot="hearth-kitchen"` | `site/assets/renders/hearth-kitchen.svg` | 4:3 | Hearth and kitchen |
 | `data-render-slot="private-oak-vault"` | `site/assets/renders/private-oak-vault.svg` | 4:3 | Private oak vault |
 | `data-render-slot="cellar-wall"` | `site/assets/renders/cellar-wall.svg` | 4:3 | Cellar wall |
 
 Drop-in steps for the final interior stills:
 
-1. Export the final still as PNG or WebP at the same aspect ratio as the slot. Hero: 16:9. Gallery rooms: 4:3.
-2. Place the file in `site/assets/renders/` using the same stem, for example `hero-dining-room.webp`.
+1. Export the final still as PNG or WebP at the same aspect ratio as the slot. Gallery rooms: 4:3.
+2. Place the file in `site/assets/renders/` using the same stem, for example `hearth-kitchen.webp`.
 3. Update only the matching `img` `src` value so it points at the new file. Keep the `data-render-slot` attribute, width, height, and figure wrapper.
 4. Leave the CSS aspect-ratio rules in place. The layout does not need a refactor.
 
