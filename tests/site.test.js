@@ -445,24 +445,57 @@ describe("Smoky Mountain static site", () => {
     assert.doesNotMatch(html, /(?:href|src)=["'](?!\/|https:\/\/mitchellmanelius\.studio\/portfolio\/mock-businesses\/|#)/);
   });
 
-  it("wires the remaining Blender render slots to local placeholder art", () => {
+  it("wires the interior render slots to the approved final stills", () => {
     const slots = [
-      ["hearth-kitchen", "assets/renders/hearth-kitchen.svg"],
-      ["private-oak-vault", "assets/renders/private-oak-vault.svg"],
-      ["cellar-wall", "assets/renders/cellar-wall.svg"],
+      ["hearth-kitchen", "smoky-mountain-hearth-kitchen.webp"],
+      ["private-oak-vault", "smoky-mountain-private-oak-vault.webp"],
+      ["cellar-wall", "smoky-mountain-cellar-wall.webp"],
     ];
     const allHtml = htmlFiles().map((file) => read(file)).join("\n");
-    for (const [slot, asset] of slots) {
-      assert.match(allHtml, new RegExp("data-render-slot=[\"']" + slot + "[\"']"));
-      assert.equal(fs.existsSync(path.join(SITE, asset)), true, asset + " is missing");
-      const svg = read(path.join(SITE, asset));
-      assert.match(svg, /xmlns=["']http:\/\/www\.w3\.org\/2000\/svg["']/);
-      assert.match(svg, /Interior Render Slot \(Blender 5\.3\.1 Ready\)/);
+    for (const [slot, name] of slots) {
+      const full = path.join(SITE, "assets/renders", name);
+      assert.equal(fs.existsSync(full), true, name + " is missing");
+      const data = fs.readFileSync(full);
+      assert.equal(data.toString("ascii", 0, 4), "RIFF", name);
+      assert.equal(data.toString("ascii", 8, 12), "WEBP", name);
+      const figures = (allHtml.match(/<figure\b[^>]*data-render-slot[^>]*>[\s\S]*?<\/figure>/gi) || []).filter(
+        (figure) => figure.includes('data-render-slot="' + slot + '"')
+      );
+      assert.ok(figures.length >= 1, slot + " slot is missing");
+      for (const figure of figures) {
+        assert.ok(figure.includes("assets/renders/" + name + '"'), slot + " does not use " + name);
+        assert.match(figure, /<img\b[^>]*\bwidth="1440"/);
+        assert.match(figure, /<img\b[^>]*\bheight="1080"/);
+        assert.match(figure, /<img\b[^>]*\bloading="lazy"/);
+        assert.match(figure, /<img\b[^>]*\balt="[^"]*[A-Za-z][^"]*"/);
+      }
     }
     const actualSlots = collectAttrs(allHtml, "data-render-slot");
     assert.deepEqual([...new Set(actualSlots)].sort(), slots.map(([slot]) => slot).sort());
+    for (const file of htmlFiles()) {
+      assert.doesNotMatch(read(file), /renders\/(hearth-kitchen|private-oak-vault|cellar-wall)\.svg/, path.relative(ROOT, file));
+      assert.doesNotMatch(read(file), /Interior Render Slot/, path.relative(ROOT, file));
+    }
     assert.equal(fs.existsSync(path.join(SITE, "assets/favicon.svg")), true);
     assert.equal(fs.existsSync(path.join(SITE, "assets/monogram.svg")), true);
+  });
+
+  it("shows the interior detail renders in a lazy loaded gallery", () => {
+    const home = read(path.join(SITE, "index.html"));
+    const gallery = home.match(/<div class="gallery gallery--details">([\s\S]*?)<\/div>/);
+    assert.ok(gallery, "interior details gallery is missing");
+    const figures = gallery[1].match(/<figure\b[\s\S]*?<\/figure>/gi) || [];
+    assert.equal(figures.length, 3);
+    for (const [index, name] of ["booth-aisle", "bar-stools", "table-detail"].entries()) {
+      const asset = "assets/renders/smoky-mountain-" + name + ".webp";
+      const data = fs.readFileSync(path.join(SITE, asset));
+      assert.equal(data.toString("ascii", 8, 12), "WEBP", asset);
+      assert.ok(figures[index].includes('src="' + asset + '"'));
+      assert.match(figures[index], /<img\b[^>]*\bloading="lazy"/);
+      assert.match(figures[index], /<img\b[^>]*\bwidth="1920"/);
+      assert.match(figures[index], /<img\b[^>]*\bheight="1080"/);
+      assert.match(figures[index], /<img\b[^>]*\balt="[^"]*[A-Za-z][^"]*"/);
+    }
   });
 
   it("uses the three local approved WebP renders in the hero and exterior gallery", () => {
