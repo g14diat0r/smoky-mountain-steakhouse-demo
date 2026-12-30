@@ -15,9 +15,11 @@ If either approval is missing, nothing is deployed.
 | --- | --- |
 | `deploy-test` | Runs `npm test` on the commit being deployed. |
 | `francis-gate` | Runs `scripts/francis-gate.cjs`. Passes only if that commit came from exactly one merged pull request into `main`, the pull request's final head commit has a latest `francis/security-review` status of `success`, the deployed commit's tree is identical to that head's tree, and the commit is still the tip of `main`. |
-| `deploy` | Waits for approval on the `production` environment. After approval it re-runs the Francis gate, checks that the Cloudflare token is present, and runs `npx wrangler@4.177.0 pages deploy site --project-name smoky-mountain-steakhouse-demo --branch main`. |
+| `deploy` | Waits for approval on the `production` environment. After approval it re-runs the Francis gate, checks that the Cloudflare token is present, installs the pinned Wrangler 4.177.0 with `npm ci` from the committed `package-lock.json`, and runs `./node_modules/.bin/wrangler pages deploy site --project-name smoky-mountain-steakhouse-demo --branch main`. |
 
-The existing CI workflow (`.github/workflows/ci.yml`) is unchanged. Runs are serialized by the `pages-production-deploy` concurrency group, and a deploy in progress is never cancelled by a newer run.
+Wrangler is the repository's only npm dependency, pinned exactly as a devDependency in `package.json`. `package-lock.json` records every transitive dependency and its integrity hash, and `npm ci` fails if the lockfile does not match. The install step has no Cloudflare token in its environment and skips package install scripts (`--ignore-scripts`). The deploy step runs the locally installed binary, so it downloads no packages.
+
+The site and its tests need no npm packages. The existing CI workflow (`.github/workflows/ci.yml`) is unchanged and still runs `npm test` without installing anything. Runs are serialized by the `pages-production-deploy` concurrency group, and a deploy in progress is never cancelled by a newer run.
 
 ## How Francis records a pass
 

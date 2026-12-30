@@ -87,9 +87,11 @@ jobs:
             echo "CLOUDFLARE_API_TOKEN is not set on the production environment; refusing to deploy."
             exit 1
           fi
+      - name: Install Wrangler from the lockfile
+        run: npm ci --include=dev --ignore-scripts --no-audit --no-fund
       - name: Deploy site/ to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "3528536e52b51f61b33d0e5bb2643227"
           WRANGLER_SEND_METRICS: "false"
-        run: npx --yes wrangler@4.177.0 pages deploy site --project-name smoky-mountain-steakhouse-demo --branch main
+        run: ./node_modules/.bin/wrangler pages deploy site --project-name smoky-mountain-steakhouse-demo --branch main

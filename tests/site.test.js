@@ -479,7 +479,7 @@ describe("Smoky Mountain static site", () => {
   it("keeps package.json free of runtime dependencies", () => {
     const pkg = JSON.parse(read(path.join(ROOT, "package.json")));
     assert.equal(pkg.dependencies, undefined);
-    assert.equal(pkg.devDependencies, undefined);
+    assert.deepEqual(pkg.devDependencies, { wrangler: "4.177.0" });
     assert.equal(pkg.optionalDependencies, undefined);
     assert.match(pkg.scripts.test, /node --test/);
   });

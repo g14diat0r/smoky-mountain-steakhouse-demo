@@ -291,7 +291,8 @@ describe("deploy workflow", () => {
     assert.match(deploy, /environment:\n      name: production\n      url: https:\/\/[a-z0-9-]+\.pages\.dev\n/);
     assert.match(deploy, /node scripts\/francis-gate\.cjs/);
     assert.match(deploy, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
-    assert.match(deploy, /npx --yes wrangler@\d+\.\d+\.\d+ pages deploy site --project-name [a-z0-9-]+ --branch main/);
+    assert.match(deploy, /run: \.\/node_modules\/\.bin\/wrangler pages deploy site --project-name [a-z0-9-]+ --branch main/);
+    assert.equal(workflow.includes("npx"), false, "the workflow must not resolve packages with npx");
     assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_API_TOKEN/.test(deploy), false, "the token value must never be echoed");
   });
 
@@ -299,9 +300,32 @@ describe("deploy workflow", () => {
     const deploy = jobBlock("deploy");
     const gateAt = deploy.indexOf("node scripts/francis-gate.cjs");
     const secretAt = deploy.indexOf("CLOUDFLARE_API_TOKEN is not set");
-    const wranglerAt = deploy.indexOf("wrangler@");
-    assert.equal(gateAt > -1 && secretAt > gateAt && wranglerAt > secretAt, true);
+    const installAt = deploy.indexOf("run: npm ci ");
+    const wranglerAt = deploy.indexOf("./node_modules/.bin/wrangler pages deploy");
+    assert.equal(gateAt > -1 && secretAt > gateAt && installAt > secretAt && wranglerAt > installAt, true);
   });
+  it("installs the pinned Wrangler from the committed lockfile without the Cloudflare token", () => {
+    const deploy = jobBlock("deploy");
+    const start = deploy.indexOf("      - name: Install Wrangler from the lockfile");
+    const end = deploy.indexOf("      - name: Deploy site/ to Cloudflare Pages");
+    assert.equal(start > -1 && end > start, true);
+    const install = deploy.slice(start, end);
+    assert.equal(install.includes("run: npm ci --include=dev --ignore-scripts --no-audit --no-fund"), true);
+    assert.equal(install.includes("CLOUDFLARE") || install.includes("secrets.") || install.includes("env:"), false);
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const lock = JSON.parse(fs.readFileSync(path.join(ROOT, "package-lock.json"), "utf8"));
+    assert.deepEqual(pkg.devDependencies, { wrangler: "4.177.0" });
+    assert.deepEqual(lock.packages[""].devDependencies, pkg.devDependencies);
+    assert.equal(lock.packages["node_modules/wrangler"].version, "4.177.0");
+    for (const [name, entry] of Object.entries(lock.packages)) {
+      if (!name) continue;
+      assert.equal(entry.dev, true, name + " must be a development dependency");
+      assert.equal(typeof entry.resolved === "string" && entry.resolved.startsWith("https://registry.npmjs.org/"), true, name);
+      assert.match(entry.integrity || "", /^sha(256|384|512)-/, name);
+    }
+  });
+
 
   it("serializes deploys without cancelling one in progress", () => {
     assert.match(workflow, /^concurrency:\n  group: pages-production-deploy\n  cancel-in-progress: false\n/m);
