@@ -37,10 +37,18 @@ The site is a closed mockup. It does not take reservations, payments, inquiries,
         ├── favicon.svg
         ├── monogram.svg
         └── renders/
-            ├── hero-dining-room.svg
-            ├── hearth-kitchen.svg
-            ├── private-oak-vault.svg
-            └── cellar-wall.svg
+            ├── smoky-mountain-across-street.webp
+            ├── smoky-mountain-storefront.webp
+            ├── smoky-mountain-interior.webp
+            ├── smoky-mountain-hearth-kitchen.webp
+            ├── smoky-mountain-private-oak-vault.webp
+            ├── smoky-mountain-cellar-wall.webp
+            ├── smoky-mountain-booth-aisle.webp
+            ├── smoky-mountain-bar-stools.webp
+            ├── smoky-mountain-table-detail.webp
+            ├── hearth-kitchen.svg (former placeholder, kept but no longer used)
+            ├── private-oak-vault.svg (former placeholder, kept but no longer used)
+            └── cellar-wall.svg (former placeholder, kept but no longer used)
 ```
 
 Pages:
@@ -73,25 +81,17 @@ npm test
 
 The tests confirm search-engine exclusion, the studio return link, the demo label, inert forms, local-only assets, resolved internal links, deny-by-default headers, and the absence of forbidden copy. CI runs the same `npm test` command with read-only repository permissions.
 
-## Render slot drop-in guide
+## Render slots
 
-Interior photography is reserved for later Blender 5.3.1 stills. Until those files arrive, each slot uses a labeled SVG line-art placeholder in `site/assets/renders/`.
+The home hero uses the approved interior render, and the home exterior gallery uses the approved across-street and storefront renders. The three interior slots now use the approved final stills in `site/assets/renders/`. The home page also has an interior details gallery with the booth table, bar stools, and table setting renders.
 
-| Slot attribute | Current file | Frame | Intended final still |
+| Slot attribute | Current file | Frame | Room |
 | --- | --- | --- | --- |
-| `data-render-slot="hero-dining-room"` | `site/assets/renders/hero-dining-room.svg` | 16:9 | Main dining room |
-| `data-render-slot="hearth-kitchen"` | `site/assets/renders/hearth-kitchen.svg` | 4:3 | Hearth and kitchen |
-| `data-render-slot="private-oak-vault"` | `site/assets/renders/private-oak-vault.svg` | 4:3 | Private oak vault |
-| `data-render-slot="cellar-wall"` | `site/assets/renders/cellar-wall.svg` | 4:3 | Cellar wall |
+| `data-render-slot="hearth-kitchen"` | `site/assets/renders/smoky-mountain-hearth-kitchen.webp` | 4:3 | Hearth and kitchen |
+| `data-render-slot="private-oak-vault"` | `site/assets/renders/smoky-mountain-private-oak-vault.webp` | 4:3 | Private oak vault |
+| `data-render-slot="cellar-wall"` | `site/assets/renders/smoky-mountain-cellar-wall.webp` | 4:3 | Cellar wall |
 
-Drop-in steps for the final interior stills:
-
-1. Export the final still as PNG or WebP at the same aspect ratio as the slot. Hero: 16:9. Gallery rooms: 4:3.
-2. Place the file in `site/assets/renders/` using the same stem, for example `hero-dining-room.webp`.
-3. Update only the matching `img` `src` value so it points at the new file. Keep the `data-render-slot` attribute, width, height, and figure wrapper.
-4. Leave the CSS aspect-ratio rules in place. The layout does not need a refactor.
-
-Each placeholder is labeled **Interior Render Slot (Blender 5.3.1 Ready)** so the stand-in art cannot be mistaken for a finished photograph.
+The earlier SVG placeholders (`hearth-kitchen.svg`, `private-oak-vault.svg`, `cellar-wall.svg`) stay in `site/assets/renders/` but no page references them.
 
 ## Design notes
 
