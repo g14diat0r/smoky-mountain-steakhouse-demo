@@ -3,7 +3,10 @@
   "private": true,
   "description": "Standalone static demo site for the fictional Smoky Mountain steakhouse.",
   "scripts": {
-    "test": "node --test tests/site.test.js",
+    "test": "node --test tests/site.test.js tests/francis-gate.test.js",
     "serve": "python3 -m http.server 4173 --directory site"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
   }
 }
