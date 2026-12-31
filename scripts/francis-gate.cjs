@@ -4,15 +4,25 @@
 // Francis-pass gate for production deploys.
 //
 // Passes only when the commit being deployed is the current tip of main and
-// came from exactly one merged pull request into main whose final head commit
-// carries a "francis/security-review" commit status of "success", and the
-// deployed commit's tree is identical to that reviewed head's tree.
-// Every other outcome, including any API or input error, exits non-zero.
+// came from exactly one merged pull request into main, and either:
+// - the latest "francis/security-review" commit status on TARGET_SHA itself,
+//   created by g14diat0r, is "success", or
+// - TARGET_SHA has no such trusted status, the pull request's final head
+//   commit carries a latest trusted status of "success", and the deployed
+//   commit's tree is identical to that reviewed head's tree.
+// If TARGET_SHA has a latest trusted status that is not success, the gate
+// denies immediately. Statuses from any other creator, or with no creator,
+// are ignored. Every other outcome, including any API or input error, exits
+// non-zero.
 
 const STATUS_CONTEXT = "francis/security-review";
+const STATUS_CREATOR = "g14diat0r";
 const REQUIRED_REF = "refs/heads/main";
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const STATUS_PER_PAGE = 100;
+const MAX_STATUS_PAGES = 10;
+const CREATED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 class GateError extends Error {}
 
@@ -61,6 +71,64 @@ function createClient(env, fetchImpl) {
   };
 }
 
+function statusId(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && /^[0-9]+$/.test(value)) return Number(value);
+  return null;
+}
+
+function parseCreatedAt(value) {
+  if (typeof value !== "string" || !CREATED_AT_PATTERN.test(value)) return NaN;
+  return Date.parse(value);
+}
+
+async function listCommitStatuses(get, sha) {
+  const statuses = [];
+  for (let page = 1; page <= MAX_STATUS_PAGES; page++) {
+    const path = "/commits/" + sha + "/statuses?per_page=" + STATUS_PER_PAGE + "&page=" + page;
+    const body = (await get(path)).body;
+    if (!Array.isArray(body)) deny("unexpected status response for " + short(sha));
+    if (body.length > STATUS_PER_PAGE) deny("status list for " + short(sha) + " is incomplete");
+    for (const item of body) statuses.push(item);
+    if (body.length < STATUS_PER_PAGE) return statuses;
+  }
+  deny("status list for " + short(sha) + " is incomplete");
+}
+
+function latestFrancisStatusFrom(statuses, sha) {
+  const matching = [];
+  for (const status of statuses) {
+    if (!status || String(status.context || "").toLowerCase() !== STATUS_CONTEXT) continue;
+    const login = status.creator && status.creator.login;
+    if (login !== STATUS_CREATOR) continue;
+    const created = parseCreatedAt(status.created_at);
+    if (!Number.isFinite(created)) deny("invalid created_at on " + STATUS_CONTEXT + " status for " + short(sha));
+    matching.push({ status, created, id: statusId(status.id) });
+  }
+  if (matching.length === 0) return null;
+
+  matching.sort((a, b) => {
+    if (a.created !== b.created) return b.created - a.created;
+    if (a.id !== null && b.id !== null && a.id !== b.id) return b.id - a.id;
+    return 0;
+  });
+
+  const latest = matching[0];
+  for (let i = 1; i < matching.length; i++) {
+    const other = matching[i];
+    if (other.created !== latest.created) break;
+    const comparable = latest.id !== null && other.id !== null && latest.id !== other.id;
+    if (!comparable && String(latest.status.state) !== String(other.status.state)) {
+      deny("ambiguous " + STATUS_CONTEXT + " statuses for " + short(sha));
+    }
+  }
+  return latest.status;
+}
+
+async function latestFrancisStatus(get, sha) {
+  return latestFrancisStatusFrom(await listCommitStatuses(get, sha), sha);
+}
+
 async function runGate(env, fetchImpl) {
   const notes = [];
   const ref = String(env.GITHUB_REF || "");
@@ -99,6 +167,15 @@ async function runGate(env, fetchImpl) {
   if (!SHA_PATTERN.test(head || "")) deny("could not read the head commit of pull request #" + pr.number);
   notes.push("Commit came from merged pull request #" + pr.number + ", final head " + head + ".");
 
+  const latestOnTarget = await latestFrancisStatus(get, target);
+  if (latestOnTarget) {
+    if (latestOnTarget.state !== "success") {
+      deny("latest " + STATUS_CONTEXT + " status on " + short(target) + " is " + String(latestOnTarget.state) + ", not success");
+    }
+    notes.push("Latest " + STATUS_CONTEXT + " status on " + target + " is success.");
+    return { ok: true, pr: pr.number, head, target, notes };
+  }
+
   const headCommit = (await get("/git/commits/" + head)).body;
   const headTree = headCommit && headCommit.tree && String(headCommit.tree.sha || "").toLowerCase();
   if (!SHA_PATTERN.test(headTree || "")) deny("could not read the tree of reviewed head " + short(head));
@@ -107,11 +184,7 @@ async function runGate(env, fetchImpl) {
   }
   notes.push("Deployed tree " + targetTree + " is identical to the reviewed head's tree.");
 
-  const combined = (await get("/commits/" + head + "/status")).body;
-  if (!combined || !Array.isArray(combined.statuses)) deny("unexpected status response for " + short(head));
-  if (Number(combined.total_count) > combined.statuses.length) deny("status list for " + short(head) + " is incomplete");
-  // The combined status endpoint returns the latest status for each context first.
-  const latest = combined.statuses.find((s) => s && String(s.context || "").toLowerCase() === STATUS_CONTEXT);
+  const latest = await latestFrancisStatus(get, head);
   if (!latest) deny("no " + STATUS_CONTEXT + " status on reviewed head " + short(head) + " of pull request #" + pr.number);
   if (latest.state !== "success") {
     deny("latest " + STATUS_CONTEXT + " status on " + short(head) + " is " + String(latest.state) + ", not success");

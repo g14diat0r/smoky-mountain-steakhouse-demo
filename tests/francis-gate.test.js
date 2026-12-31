@@ -37,7 +37,28 @@ function mergedPr(overrides = {}) {
 }
 
 function successStatus(overrides = {}) {
-  return { context: "francis/security-review", state: "success", ...overrides };
+  return {
+    id: 1,
+    context: "francis/security-review",
+    state: "success",
+    created_at: "2026-12-30T12:00:00Z",
+    creator: { login: "g14diat0r" },
+    ...overrides,
+  };
+}
+
+function statusListPath(sha, page = 1) {
+  return "/commits/" + sha + "/statuses?per_page=100&page=" + page;
+}
+
+function fullStatusPage() {
+  return Array.from({ length: 100 }, (_, index) => ({
+    id: index + 1,
+    context: "ci/test",
+    state: "success",
+    created_at: "2026-12-30T12:00:00Z",
+    creator: { login: "g14diat0r" },
+  }));
 }
 
 // Builds a fake GitHub API. Each route maps to a body, or to { status } / { link } / { throw }.
@@ -71,7 +92,8 @@ function passingRoutes(overrides = {}) {
     ["/git/commits/" + TARGET]: { tree: { sha: TREE } },
     ["/commits/" + TARGET + "/pulls?per_page=100"]: [mergedPr()],
     ["/git/commits/" + HEAD]: { tree: { sha: TREE } },
-    ["/commits/" + HEAD + "/status"]: { total_count: 1, statuses: [successStatus()] },
+    [statusListPath(TARGET)]: [],
+    [statusListPath(HEAD)]: [successStatus()],
     ...overrides,
   };
 }
@@ -91,10 +113,38 @@ describe("francis-gate", () => {
     assert.equal(result.head, HEAD);
   });
 
+  it("passes when the latest Francis status on the target commit is success", async () => {
+    const routes = passingRoutes({
+      [statusListPath(TARGET)]: [successStatus()],
+      [statusListPath(HEAD)]: [],
+    });
+    const result = await runGate(baseEnv(), fakeApi(routes));
+    assert.equal(result.ok, true);
+    assert.equal(result.pr, 7);
+    assert.equal(result.target, TARGET);
+  });
+
+  it("passes a direct target success even when the deployed tree differs from the PR head", async () => {
+    const routes = passingRoutes({
+      ["/git/commits/" + HEAD]: { tree: { sha: OTHER_TREE } },
+      [statusListPath(TARGET)]: [successStatus()],
+      [statusListPath(HEAD)]: [],
+    });
+    const result = await runGate(baseEnv(), fakeApi(routes));
+    assert.equal(result.ok, true);
+    assert.equal(result.target, TARGET);
+  });
+
+  it("uses the head-and-tree path when the target commit has no Francis status", async () => {
+    const result = await runGate(baseEnv(), fakeApi(passingRoutes()));
+    assert.equal(result.ok, true);
+    assert.equal(result.head, HEAD);
+  });
+
   it("sends the token only as an Authorization header and uses GET", async () => {
     const api = fakeApi(passingRoutes());
     await runGate(baseEnv(), api);
-    assert.equal(api.calls.length, 5);
+    assert.equal(api.calls.length, 6);
     for (const call of api.calls) {
       assert.equal(call.options.method, "GET");
       assert.equal(call.options.headers.Authorization, "Bearer test-token");
@@ -106,7 +156,7 @@ describe("francis-gate", () => {
     const routes = passingRoutes({
       ["/commits/" + TARGET + "/pulls?per_page=100"]: [mergedPr({ head: { sha: TARGET } })],
       ["/git/commits/" + TARGET]: { tree: { sha: TREE } },
-      ["/commits/" + TARGET + "/status"]: { total_count: 1, statuses: [successStatus()] },
+      [statusListPath(TARGET)]: [successStatus()],
     });
     const result = await runGate(baseEnv(), fakeApi(routes));
     assert.equal(result.ok, true);
@@ -114,10 +164,94 @@ describe("francis-gate", () => {
 
   it("matches the status context case-insensitively", async () => {
     const routes = passingRoutes({
-      ["/commits/" + HEAD + "/status"]: { total_count: 1, statuses: [successStatus({ context: "Francis/Security-Review" })] },
+      [statusListPath(HEAD)]: [successStatus({ context: "Francis/Security-Review" })],
     });
     const result = await runGate(baseEnv(), fakeApi(routes));
     assert.equal(result.ok, true);
+  });
+
+  it("passes a PR-head success from the right creator", async () => {
+    const result = await runGate(baseEnv(), fakeApi(passingRoutes()));
+    assert.equal(result.ok, true);
+    assert.equal(result.head, HEAD);
+  });
+
+  it("passes a direct pass from the right creator", async () => {
+    const routes = passingRoutes({
+      [statusListPath(TARGET)]: [successStatus()],
+      [statusListPath(HEAD)]: [],
+    });
+    const result = await runGate(baseEnv(), fakeApi(routes));
+    assert.equal(result.ok, true);
+    assert.equal(result.target, TARGET);
+  });
+
+  it("ignores another poster's success on the PR head and fails closed", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(HEAD)]: [successStatus({ creator: { login: "someone-else" } })],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
+  it("ignores another poster's success on the target and fails closed", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(TARGET)]: [successStatus({ creator: { login: "someone-else" } })],
+        [statusListPath(HEAD)]: [],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
+  it("ignores a missing creator on the PR head and fails closed", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(HEAD)]: [successStatus({ creator: null })],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
+  it("ignores a missing creator on the target and fails closed", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(TARGET)]: [successStatus({ creator: null })],
+        [statusListPath(HEAD)]: [],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
+  it("lets the right creator's later failure override an earlier success on the PR head", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(HEAD)]: [
+          successStatus({ id: 1, created_at: "2026-12-30T12:00:00Z" }),
+          successStatus({ id: 2, state: "failure", created_at: "2026-12-30T13:00:00Z" }),
+        ],
+      }),
+      /not success/
+    );
+  });
+
+  it("lets the right creator's later failure override an earlier success on the target", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(TARGET)]: [
+          successStatus({ id: 1, created_at: "2026-12-30T12:00:00Z" }),
+          successStatus({ id: 2, state: "failure", created_at: "2026-12-30T13:00:00Z" }),
+        ],
+      }),
+      /not success/
+    );
   });
 
   it("denies a ref other than main", async () => {
@@ -177,14 +311,41 @@ describe("francis-gate", () => {
     );
   });
 
-  it("denies when the deployed tree differs from the reviewed head tree", async () => {
+  it("denies when the deployed tree differs from the reviewed head tree and the target has no Francis status", async () => {
     await expectDenied(baseEnv(), passingRoutes({ ["/git/commits/" + HEAD]: { tree: { sha: OTHER_TREE } } }), /differs from the tree/);
+  });
+
+  it("denies a Francis status on the target that is not success, even if the head-and-tree path would pass", async () => {
+    for (const state of ["pending", "failure", "error"]) {
+      await expectDenied(
+        baseEnv(),
+        passingRoutes({ [statusListPath(TARGET)]: [successStatus({ state })] }),
+        /not success/
+      );
+    }
+  });
+
+  it("denies an incomplete Francis status list on the target commit", async () => {
+    const routes = passingRoutes({ [statusListPath(TARGET)]: fullStatusPage() });
+    for (let page = 2; page <= 10; page++) routes[statusListPath(TARGET, page)] = fullStatusPage();
+    await expectDenied(baseEnv(), routes, /incomplete/);
+  });
+
+  it("denies API errors when reading the target commit status", async () => {
+    await expectDenied(baseEnv(), passingRoutes({ [statusListPath(TARGET)]: { status: 500 } }), /HTTP 500/);
+    await expectDenied(baseEnv(), passingRoutes({ [statusListPath(TARGET)]: { throw: true } }), /request failed/);
+    await expectDenied(baseEnv(), passingRoutes({ [statusListPath(TARGET)]: { badJson: true } }), /invalid JSON/);
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({ [statusListPath(TARGET)]: { body: { total_count: 1 } } }),
+      /unexpected status response/
+    );
   });
 
   it("denies a missing Francis status", async () => {
     await expectDenied(
       baseEnv(),
-      passingRoutes({ ["/commits/" + HEAD + "/status"]: { total_count: 1, statuses: [{ context: "ci/test", state: "success" }] } }),
+      passingRoutes({ [statusListPath(HEAD)]: [{ context: "ci/test", state: "success" }] }),
       /no francis\/security-review status/
     );
   });
@@ -193,7 +354,7 @@ describe("francis-gate", () => {
     for (const state of ["pending", "failure", "error"]) {
       await expectDenied(
         baseEnv(),
-        passingRoutes({ ["/commits/" + HEAD + "/status"]: { total_count: 1, statuses: [successStatus({ state })] } }),
+        passingRoutes({ [statusListPath(HEAD)]: [successStatus({ state })] }),
         /not success/
       );
     }
@@ -203,33 +364,46 @@ describe("francis-gate", () => {
     await expectDenied(
       baseEnv(),
       passingRoutes({
-        ["/commits/" + HEAD + "/status"]: { total_count: 2, statuses: [successStatus({ state: "failure" }), successStatus()] },
+        [statusListPath(HEAD)]: [
+          successStatus({ id: 1, created_at: "2026-12-30T12:00:00Z" }),
+          successStatus({ id: 2, state: "failure", created_at: "2026-12-30T13:00:00Z" }),
+        ],
       }),
       /not success/
     );
   });
 
-  it("denies a pass recorded on the merge commit instead of the PR head", async () => {
-    await expectDenied(
+  it("passes when Francis recorded success on the merge commit and the PR head has no status", async () => {
+    const result = await runGate(
       baseEnv(),
-      passingRoutes({
-        ["/commits/" + HEAD + "/status"]: { total_count: 0, statuses: [] },
-        ["/commits/" + TARGET + "/status"]: { total_count: 1, statuses: [successStatus()] },
-      }),
-      /no francis\/security-review status/
+      fakeApi(
+        passingRoutes({
+          [statusListPath(HEAD)]: [],
+          [statusListPath(TARGET)]: [successStatus()],
+        })
+      )
     );
+    assert.equal(result.ok, true);
+    assert.equal(result.target, TARGET);
   });
 
   it("denies an incomplete status list", async () => {
-    await expectDenied(
-      baseEnv(),
-      passingRoutes({ ["/commits/" + HEAD + "/status"]: { total_count: 40, statuses: [successStatus()] } }),
-      /incomplete/
-    );
+    const routes = passingRoutes({ [statusListPath(HEAD)]: fullStatusPage() });
+    for (let page = 2; page <= 10; page++) routes[statusListPath(HEAD, page)] = fullStatusPage();
+    await expectDenied(baseEnv(), routes, /incomplete/);
+  });
+
+  it("reads later status pages constructed by page number", async () => {
+    const routes = passingRoutes({
+      [statusListPath(HEAD)]: fullStatusPage(),
+      [statusListPath(HEAD, 2)]: [successStatus({ id: 200 })],
+    });
+    const result = await runGate(baseEnv(), fakeApi(routes));
+    assert.equal(result.ok, true);
   });
 
   it("denies API errors, network failures, and invalid JSON", async () => {
-    await expectDenied(baseEnv(), passingRoutes({ ["/commits/" + HEAD + "/status"]: { status: 500 } }), /HTTP 500/);
+    await expectDenied(baseEnv(), passingRoutes({ [statusListPath(HEAD)]: { status: 500 } }), /HTTP 500/);
     await expectDenied(baseEnv(), passingRoutes({ "/branches/main": { status: 403 } }), /HTTP 403/);
     await expectDenied(baseEnv(), passingRoutes({ ["/git/commits/" + TARGET]: { throw: true } }), /request failed/);
     await expectDenied(baseEnv(), passingRoutes({ ["/commits/" + TARGET + "/pulls?per_page=100"]: { badJson: true } }), /invalid JSON/);
