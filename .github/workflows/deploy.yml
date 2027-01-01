@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages-production-deploy
+  group: ${{ (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)) && 'pages-production-deploy' || format('pages-deploy-ignored-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -57,6 +57,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           GITHUB_REF: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.ref }}
+          FRANCIS_STATUS_CREATOR: ${{ vars.FRANCIS_STATUS_CREATOR }}
         run: node trusted-gate/scripts/francis-gate.cjs
 
   deploy:
@@ -92,6 +93,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           GITHUB_REF: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.ref }}
+          FRANCIS_STATUS_CREATOR: ${{ vars.FRANCIS_STATUS_CREATOR }}
         run: node trusted-gate/scripts/francis-gate.cjs
       - name: Require the Cloudflare token
         env:
@@ -102,10 +104,11 @@ jobs:
             exit 1
           fi
       - name: Require a valid Cloudflare account ID
+        shell: bash
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if ! printf '%s' "${CLOUDFLARE_ACCOUNT_ID}" | grep -Eq '^[0-9a-f]{32}$'; then
+          if ! [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ ]]; then
             echo "CLOUDFLARE_ACCOUNT_ID is missing or invalid; refusing to deploy."
             exit 1
           fi
