@@ -80,6 +80,14 @@ function rsaArmorEnd() {
   return "-----" + "END " + "RSA " + "PRIVATE " + "KEY" + "-----";
 }
 
+function pkcs8ArmorBegin() {
+  return "-----" + "BEGIN " + "PRIVATE " + "KEY" + "-----";
+}
+
+function pkcs8ArmorEnd() {
+  return "-----" + "END " + "PRIVATE " + "KEY" + "-----";
+}
+
 function wrapBase64(body, width) {
   const lines = [];
   for (let i = 0; i < body.length; i += width) {
@@ -98,22 +106,47 @@ function isStrictBase64(value) {
   }
 }
 
-function hasPemArmor(pem) {
-  return /-----BEGIN [A-Z0-9 ]+-----/.test(pem) && /-----END [A-Z0-9 ]+-----/.test(pem);
+function countToken(text, token) {
+  let count = 0;
+  let from = 0;
+  while (from <= text.length) {
+    const at = text.indexOf(token, from);
+    if (at === -1) break;
+    count += 1;
+    from = at + token.length;
+  }
+  return count;
 }
 
-function rebuildFlattenedPem(pem) {
-  const beginMatch = pem.match(/-----BEGIN ([A-Z0-9 ]+)-----/);
-  const endMatch = pem.match(/-----END ([A-Z0-9 ]+)-----/);
-  if (!beginMatch || !endMatch || beginMatch[1] !== endMatch[1]) fail(KEY_ERROR);
-  const beginToken = beginMatch[0];
-  const endToken = endMatch[0];
-  const start = pem.indexOf(beginToken);
-  const end = pem.lastIndexOf(endToken);
-  if (start !== 0 || end <= start + beginToken.length) fail(KEY_ERROR);
-  const body = pem.slice(start + beginToken.length, end).replace(/\s+/g, "");
+function looksLikePemArmor(pem) {
+  return pem.includes("-----" + "BEGIN ") || pem.includes("-----" + "END ");
+}
+
+function rebuildStrictPem(pem) {
+  const candidates = [
+    { begin: rsaArmorBegin(), end: rsaArmorEnd() },
+    { begin: pkcs8ArmorBegin(), end: pkcs8ArmorEnd() },
+  ];
+  let chosen = null;
+  for (const candidate of candidates) {
+    if (pem.startsWith(candidate.begin)) {
+      chosen = candidate;
+      break;
+    }
+  }
+  if (!chosen) fail(KEY_ERROR);
+  if (!pem.endsWith(chosen.end)) fail(KEY_ERROR);
+  if (countToken(pem, chosen.begin) !== 1) fail(KEY_ERROR);
+  if (countToken(pem, chosen.end) !== 1) fail(KEY_ERROR);
+  for (const candidate of candidates) {
+    if (candidate.begin === chosen.begin) continue;
+    if (pem.includes(candidate.begin) || pem.includes(candidate.end)) fail(KEY_ERROR);
+  }
+  const inner = pem.slice(chosen.begin.length, pem.length - chosen.end.length);
+  if (inner.includes("-----")) fail(KEY_ERROR);
+  const body = inner.replace(/\s+/g, "");
   if (!isStrictBase64(body)) fail(KEY_ERROR);
-  return beginToken + "\n" + wrapBase64(body, 64) + "\n" + endToken + "\n";
+  return chosen.begin + "\n" + wrapBase64(body, 64) + "\n" + chosen.end + "\n";
 }
 
 function armorBodyOnly(pem) {
@@ -139,8 +172,8 @@ function loadPrivateKey(raw) {
   if (pem === "") fail(KEY_ERROR);
   pem = pem.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").trim();
   if (pem === "") fail(KEY_ERROR);
-  if (hasPemArmor(pem)) {
-    if (!pem.includes("\n")) pem = rebuildFlattenedPem(pem);
+  if (looksLikePemArmor(pem)) {
+    pem = rebuildStrictPem(pem);
   } else {
     pem = armorBodyOnly(pem);
   }

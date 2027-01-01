@@ -622,6 +622,83 @@ describe("francis-post-status", () => {
     assertUsableRsa(loadPrivateKey(escapedCrlf));
   });
 
+  it("accepts PKCS8 armored RSA keys in multiline and flattened form", () => {
+    const pair = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const armored = pair.privateKey.export({ type: "pkcs8", format: "pem" });
+    const multiline = String(armored).trim();
+    const flattened = multiline.split(/\r?\n/).join(" ");
+
+    function assertUsableRsa(normalized) {
+      let usable = false;
+      try {
+        const key = crypto.createPrivateKey(normalized);
+        usable = key.type === "private" && key.asymmetricKeyType === "rsa";
+      } catch {
+        usable = false;
+      }
+      assert.equal(usable, true);
+      let same = false;
+      try {
+        const left = crypto.createPrivateKey(normalized).export({ type: "pkcs8", format: "der" });
+        const right = pair.privateKey.export({ type: "pkcs8", format: "der" });
+        same = Buffer.compare(left, right) === 0;
+      } catch {
+        same = false;
+      }
+      assert.equal(same, true);
+    }
+
+    assert.equal(multiline.includes("\n"), true);
+    assert.equal(flattened.includes("\n"), false);
+    assertUsableRsa(loadPrivateKey(multiline));
+    assertUsableRsa(loadPrivateKey(flattened));
+  });
+
+  it("rejects leading junk, trailing junk, concatenated keys, and mismatched armor", () => {
+    const pair = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const other = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const armored = String(pair.privateKey.export({ type: "pkcs1", format: "pem" })).trim();
+    const armoredOther = String(other.privateKey.export({ type: "pkcs1", format: "pem" })).trim();
+    const lines = armored.split(/\r?\n/);
+    const otherLines = armoredOther.split(/\r?\n/);
+    const flattened = lines.join(" ");
+    const flattenedOther = otherLines.join(" ");
+    const wrongEnd = "-----" + "END " + "PRIVATE " + "KEY" + "-----";
+    const mismatchedMultiline = [lines[0], ...lines.slice(1, -1), wrongEnd].join("\n");
+    const mismatchedFlattened = [lines[0], lines.slice(1, -1).join(" "), wrongEnd].join(" ");
+    const cases = [
+      "leading-junk\n" + armored,
+      "leading-junk " + flattened,
+      armored + "\ntrailing-junk",
+      flattened + " trailing-junk",
+      armored + "\n" + armoredOther,
+      flattened + " " + flattenedOther,
+      mismatchedMultiline,
+      mismatchedFlattened,
+    ];
+
+    for (const value of cases) {
+      let threw = false;
+      let message = "";
+      let hasCause = false;
+      try {
+        loadPrivateKey(value);
+      } catch (error) {
+        threw = true;
+        message = error && typeof error.message === "string" ? error.message : "";
+        hasCause = Boolean(error && error.cause != null);
+      }
+      assert.equal(threw, true);
+      assert.equal(message === KEY_ERROR, true);
+      assert.equal(hasCause, false);
+      assert.equal(message.includes(value), false);
+      assert.equal(message.includes(lines[1] || ""), false);
+      assert.equal(message.includes(otherLines[1] || ""), false);
+      assert.equal(message.includes("leading-junk"), false);
+      assert.equal(message.includes("trailing-junk"), false);
+    }
+  });
+
   it("rejects garbage key input without echoing any part of it", () => {
     const garbage = "definitely-not-a-key-VALUE-9f3a";
     let threw = false;
