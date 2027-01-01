@@ -4,6 +4,7 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { spawnSync } = require("node:child_process");
 const { runGate } = require("../scripts/francis-gate.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
@@ -647,7 +648,69 @@ describe("deploy workflow", () => {
   });
 
 
-  it("serializes deploys without cancelling one in progress", () => {
-    assert.match(workflow, /^concurrency:\n  group: pages-production-deploy\n  cancel-in-progress: false\n/m);
+  it("serializes eligible deploys without cancelling one in progress", () => {
+    assert.match(
+      workflow,
+      /^concurrency:\n  group: \$\{\{ \(github\.event_name == 'workflow_dispatch' \|\| \(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.event == 'push' && github\.event\.workflow_run\.head_branch == 'main' && github\.event\.workflow_run\.head_repository\.full_name == github\.repository\)\) && 'pages-production-deploy' \|\| format\('pages-deploy-ignored-\{0\}', github\.run_id\) \}\}\n  cancel-in-progress: false\n/m
+    );
+    const ci = fs.readFileSync(path.join(ROOT, ".github/workflows/ci.yml"), "utf8");
+    assert.equal(/concurrency:/.test(ci), false, "CI must not share a concurrency group");
+  });
+
+  it("accepts only a whole-string 32-character lowercase hex Cloudflare account ID", () => {
+    const deploy = jobBlock("deploy");
+    const start = deploy.indexOf("      - name: Require a valid Cloudflare account ID\n");
+    const end = deploy.indexOf("      - name: Install Wrangler from the lockfile\n");
+    assert.equal(start > -1 && end > start, true, "account ID step is missing");
+    const step = deploy.slice(start, end);
+    assert.match(step, /^      - name: Require a valid Cloudflare account ID\n        shell: bash\n/m);
+    assert.match(step, /\[\[ "\$CLOUDFLARE_ACCOUNT_ID" =~ \^\[0-9a-f\]\{32\}\$ \]\]/);
+    assert.equal(step.includes("grep"), false, "the account ID check must not use line-based grep");
+    assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_ACCOUNT_ID/.test(step), false, "the account ID value must never be echoed");
+    assert.match(step, /CLOUDFLARE_ACCOUNT_ID is missing or invalid; refusing to deploy\./);
+
+    const marker = "        run: |\n";
+    const runAt = step.indexOf(marker);
+    assert.notEqual(runAt, -1, "account ID step run block is missing");
+    const scriptLines = [];
+    for (const line of step.slice(runAt + marker.length).split("\n")) {
+      if (line.startsWith("          ")) scriptLines.push(line.slice(10));
+      else if (line === "") scriptLines.push("");
+      else break;
+    }
+    const script = scriptLines.join("\n");
+
+    function runCheck(value) {
+      return spawnSync("bash", ["--noprofile", "--norc", "-c", script], {
+        env: { PATH: process.env.PATH, CLOUDFLARE_ACCOUNT_ID: value },
+        encoding: "utf8",
+      });
+    }
+
+    const valid = "0123456789abcdef0123456789abcdef";
+    const accepted = runCheck(valid);
+    assert.equal(accepted.status, 0, accepted.stderr);
+    assert.equal(accepted.stdout.includes(valid), false);
+    assert.equal(accepted.stderr.includes(valid), false);
+
+    const rejected = [
+      "",
+      "not-an-account-id",
+      "0123456789ABCDEF0123456789ABCDEF",
+      "\n" + valid,
+      valid + "\n",
+      "junk\n" + valid,
+      valid + "\njunk",
+      "junk\n" + valid + "\nmore",
+    ];
+    for (const value of rejected) {
+      const result = runCheck(value);
+      assert.equal(result.status, 1, "expected rejection for " + JSON.stringify(value));
+      assert.match(result.stdout, /CLOUDFLARE_ACCOUNT_ID is missing or invalid; refusing to deploy\./);
+      if (value) {
+        assert.equal(result.stdout.includes(value), false);
+        assert.equal(result.stderr.includes(value), false);
+      }
+    }
   });
 });
