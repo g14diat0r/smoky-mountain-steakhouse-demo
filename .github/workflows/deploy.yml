@@ -57,6 +57,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           GITHUB_REF: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.ref }}
+          FRANCIS_STATUS_CREATOR: ${{ vars.FRANCIS_STATUS_CREATOR }}
         run: node trusted-gate/scripts/francis-gate.cjs
 
   deploy:
@@ -92,6 +93,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           GITHUB_REF: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.ref }}
+          FRANCIS_STATUS_CREATOR: ${{ vars.FRANCIS_STATUS_CREATOR }}
         run: node trusted-gate/scripts/francis-gate.cjs
       - name: Require the Cloudflare token
         env:

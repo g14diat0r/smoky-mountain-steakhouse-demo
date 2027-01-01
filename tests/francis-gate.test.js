@@ -13,6 +13,7 @@ const TREE = "c".repeat(40);
 const OTHER_TREE = "d".repeat(40);
 const API = "https://api.github.test";
 const REPO = "owner/repo";
+const APP_BOT = "francis-security-review[bot]";
 
 function baseEnv(overrides = {}) {
   return {
@@ -21,6 +22,7 @@ function baseEnv(overrides = {}) {
     GITHUB_TOKEN: "test-token",
     GITHUB_REF: "refs/heads/main",
     TARGET_SHA: TARGET,
+    FRANCIS_STATUS_CREATOR: APP_BOT,
     ...overrides,
   };
 }
@@ -42,7 +44,7 @@ function successStatus(overrides = {}) {
     context: "francis/security-review",
     state: "success",
     created_at: "2026-12-30T12:00:00Z",
-    creator: { login: "g14diat0r" },
+    creator: { login: APP_BOT, type: "Bot" },
     ...overrides,
   };
 }
@@ -103,6 +105,15 @@ async function expectDenied(env, routes, pattern) {
     assert.match(error.message, pattern);
     return true;
   });
+}
+
+async function expectDeniedBeforeApi(env, pattern) {
+  const api = fakeApi(passingRoutes());
+  await assert.rejects(() => runGate(env, api), (error) => {
+    assert.match(error.message, pattern);
+    return true;
+  });
+  assert.equal(api.calls.length, 0);
 }
 
 describe("francis-gate", () => {
@@ -170,13 +181,13 @@ describe("francis-gate", () => {
     assert.equal(result.ok, true);
   });
 
-  it("passes a PR-head success from the right creator", async () => {
+  it("passes a PR-head success from the app bot", async () => {
     const result = await runGate(baseEnv(), fakeApi(passingRoutes()));
     assert.equal(result.ok, true);
     assert.equal(result.head, HEAD);
   });
 
-  it("passes a direct pass from the right creator", async () => {
+  it("passes a direct pass from the app bot on the deployed commit", async () => {
     const routes = passingRoutes({
       [statusListPath(TARGET)]: [successStatus()],
       [statusListPath(HEAD)]: [],
@@ -186,11 +197,39 @@ describe("francis-gate", () => {
     assert.equal(result.target, TARGET);
   });
 
+  it("denies when the only Francis status is from g14diat0r", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(HEAD)]: [successStatus({ creator: { login: "g14diat0r", type: "User" } })],
+      }),
+      /no francis\/security-review status/
+    );
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(TARGET)]: [successStatus({ creator: { login: "g14diat0r", type: "User" } })],
+        [statusListPath(HEAD)]: [],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
   it("ignores another poster's success on the PR head and fails closed", async () => {
     await expectDenied(
       baseEnv(),
       passingRoutes({
-        [statusListPath(HEAD)]: [successStatus({ creator: { login: "someone-else" } })],
+        [statusListPath(HEAD)]: [successStatus({ creator: { login: "someone-else", type: "User" } })],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
+  it("ignores another bot's success on the PR head and fails closed", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(HEAD)]: [successStatus({ creator: { login: "other-app[bot]", type: "Bot" } })],
       }),
       /no francis\/security-review status/
     );
@@ -200,8 +239,29 @@ describe("francis-gate", () => {
     await expectDenied(
       baseEnv(),
       passingRoutes({
-        [statusListPath(TARGET)]: [successStatus({ creator: { login: "someone-else" } })],
+        [statusListPath(TARGET)]: [successStatus({ creator: { login: "someone-else", type: "User" } })],
         [statusListPath(HEAD)]: [],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
+  it("ignores another bot's success on the target and fails closed", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(TARGET)]: [successStatus({ creator: { login: "other-app[bot]", type: "Bot" } })],
+        [statusListPath(HEAD)]: [],
+      }),
+      /no francis\/security-review status/
+    );
+  });
+
+  it("ignores a matching login whose creator type is not Bot", async () => {
+    await expectDenied(
+      baseEnv(),
+      passingRoutes({
+        [statusListPath(HEAD)]: [successStatus({ creator: { login: APP_BOT, type: "User" } })],
       }),
       /no francis\/security-review status/
     );
@@ -226,6 +286,58 @@ describe("francis-gate", () => {
       }),
       /no francis\/security-review status/
     );
+  });
+
+  it("denies when FRANCIS_STATUS_CREATOR is unset, empty, g14diat0r, or malformed", async () => {
+    const unset = baseEnv();
+    delete unset.FRANCIS_STATUS_CREATOR;
+    await expectDeniedBeforeApi(unset, /FRANCIS_STATUS_CREATOR is unset/);
+    await expectDeniedBeforeApi(baseEnv({ FRANCIS_STATUS_CREATOR: "" }), /FRANCIS_STATUS_CREATOR is empty/);
+    await expectDeniedBeforeApi(baseEnv({ FRANCIS_STATUS_CREATOR: "g14diat0r" }), /GitHub App bot login/);
+    for (const value of [
+      "francis-security-review",
+      "Francis-security-review[bot]",
+      "francis-security-review[bot] ",
+      "francis_security_review[bot]",
+      "francis-security-review[bot]extra",
+      "[bot]",
+    ]) {
+      await expectDeniedBeforeApi(baseEnv({ FRANCIS_STATUS_CREATOR: value }), /GitHub App bot login/);
+    }
+  });
+
+  it("does not let an untrusted failure override an app success", async () => {
+    const untrustedFailure = successStatus({
+      id: 2,
+      state: "failure",
+      created_at: "2026-12-30T13:00:00Z",
+      creator: { login: "g14diat0r", type: "User" },
+    });
+    const otherBotFailure = successStatus({
+      id: 3,
+      state: "failure",
+      created_at: "2026-12-30T14:00:00Z",
+      creator: { login: "other-app[bot]", type: "Bot" },
+    });
+    const headResult = await runGate(
+      baseEnv(),
+      fakeApi(
+        passingRoutes({
+          [statusListPath(HEAD)]: [successStatus({ id: 1 }), untrustedFailure, otherBotFailure],
+        })
+      )
+    );
+    assert.equal(headResult.ok, true);
+    const targetResult = await runGate(
+      baseEnv(),
+      fakeApi(
+        passingRoutes({
+          [statusListPath(TARGET)]: [successStatus({ id: 1 }), untrustedFailure, otherBotFailure],
+          [statusListPath(HEAD)]: [],
+        })
+      )
+    );
+    assert.equal(targetResult.ok, true);
   });
 
   it("lets the right creator's later failure override an earlier success on the PR head", async () => {
@@ -473,6 +585,7 @@ describe("deploy workflow", () => {
     assert.equal(/ref: \$\{\{ github\.sha \}\}/.test(gate), false, "the gate job must not check out the deployed commit");
     assert.equal(/ref: \$\{\{ github\.event_name/.test(gate), false, "the gate job must not check out TARGET_SHA");
     assert.equal(/environment:/.test(gate), false);
+    assert.match(gate, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
   });
 
   it("gates the deploy job on the Francis check and the production environment", () => {
@@ -488,6 +601,18 @@ describe("deploy workflow", () => {
     assert.equal(workflow.includes("npx"), false, "the workflow must not resolve packages with npx");
     assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_API_TOKEN/.test(deploy), false, "the token value must never be echoed");
     assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_ACCOUNT_ID/.test(deploy), false, "the account ID value must never be echoed");
+    assert.match(deploy, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
+  });
+
+  it("passes vars.FRANCIS_STATUS_CREATOR to both workflow gate steps", () => {
+    const gate = jobBlock("francis-gate");
+    const deploy = jobBlock("deploy");
+    const gateStep = gate.slice(gate.indexOf("Require Francis security pass"));
+    const deployStep = deploy.slice(deploy.indexOf("Re-check Francis security pass after approval"));
+    assert.match(gateStep, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
+    assert.match(deployStep, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
+    assert.match(gate, /node trusted-gate\/scripts\/francis-gate\.cjs/);
+    assert.match(deploy, /node trusted-gate\/scripts\/francis-gate\.cjs/);
   });
 
   it("orders the deploy steps so the gate and secret check run before wrangler", () => {
