@@ -10,3 +10,6 @@
   X-Permitted-Cross-Domain-Policies: none
   X-Robots-Tag: noindex, nofollow
   ! Access-Control-Allow-Origin
+
+/*.js
+  Content-Type: text/javascript; charset=utf-8
