@@ -6,17 +6,19 @@
 // Passes only when the commit being deployed is the current tip of main and
 // came from exactly one merged pull request into main, and either:
 // - the latest "francis/security-review" commit status on TARGET_SHA itself,
-//   created by g14diat0r, is "success", or
+//   created by the GitHub App bot named in FRANCIS_STATUS_CREATOR, is
+//   "success", or
 // - TARGET_SHA has no such trusted status, the pull request's final head
 //   commit carries a latest trusted status of "success", and the deployed
 //   commit's tree is identical to that reviewed head's tree.
 // If TARGET_SHA has a latest trusted status that is not success, the gate
 // denies immediately. Statuses from any other creator, or with no creator,
-// are ignored. Every other outcome, including any API or input error, exits
-// non-zero.
+// are ignored. FRANCIS_STATUS_CREATOR must be set to a GitHub App bot login
+// before any API call. There is no fallback creator. Every other outcome,
+// including any API or input error, exits non-zero.
 
 const STATUS_CONTEXT = "francis/security-review";
-const STATUS_CREATOR = "g14diat0r";
+const APP_BOT_LOGIN = /^[a-z0-9-]+\[bot\]$/;
 const REQUIRED_REF = "refs/heads/main";
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
 const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -32,6 +34,16 @@ function deny(reason) {
 
 function short(sha) {
   return typeof sha === "string" ? sha.slice(0, 12) : String(sha);
+}
+
+function readStatusCreator(env) {
+  if (!env || !Object.prototype.hasOwnProperty.call(env, "FRANCIS_STATUS_CREATOR") || env.FRANCIS_STATUS_CREATOR == null) {
+    deny("FRANCIS_STATUS_CREATOR is unset");
+  }
+  const value = env.FRANCIS_STATUS_CREATOR;
+  if (typeof value !== "string" || value === "") deny("FRANCIS_STATUS_CREATOR is empty");
+  if (!APP_BOT_LOGIN.test(value)) deny("FRANCIS_STATUS_CREATOR must be a GitHub App bot login");
+  return value;
 }
 
 function createClient(env, fetchImpl) {
@@ -95,12 +107,14 @@ async function listCommitStatuses(get, sha) {
   deny("status list for " + short(sha) + " is incomplete");
 }
 
-function latestFrancisStatusFrom(statuses, sha) {
+function latestFrancisStatusFrom(statuses, sha, statusCreator) {
   const matching = [];
   for (const status of statuses) {
     if (!status || String(status.context || "").toLowerCase() !== STATUS_CONTEXT) continue;
-    const login = status.creator && status.creator.login;
-    if (login !== STATUS_CREATOR) continue;
+    const creator = status.creator;
+    const login = creator && creator.login;
+    if (login !== statusCreator) continue;
+    if (!creator || creator.type !== "Bot") continue;
     const created = parseCreatedAt(status.created_at);
     if (!Number.isFinite(created)) deny("invalid created_at on " + STATUS_CONTEXT + " status for " + short(sha));
     matching.push({ status, created, id: statusId(status.id) });
@@ -125,12 +139,14 @@ function latestFrancisStatusFrom(statuses, sha) {
   return latest.status;
 }
 
-async function latestFrancisStatus(get, sha) {
-  return latestFrancisStatusFrom(await listCommitStatuses(get, sha), sha);
+async function latestFrancisStatus(get, sha, statusCreator) {
+  return latestFrancisStatusFrom(await listCommitStatuses(get, sha), sha, statusCreator);
 }
 
 async function runGate(env, fetchImpl) {
   const notes = [];
+  const statusCreator = readStatusCreator(env);
+
   const ref = String(env.GITHUB_REF || "");
   if (ref !== REQUIRED_REF) deny("ref is " + (ref || "(missing)") + ", not " + REQUIRED_REF);
 
@@ -167,7 +183,7 @@ async function runGate(env, fetchImpl) {
   if (!SHA_PATTERN.test(head || "")) deny("could not read the head commit of pull request #" + pr.number);
   notes.push("Commit came from merged pull request #" + pr.number + ", final head " + head + ".");
 
-  const latestOnTarget = await latestFrancisStatus(get, target);
+  const latestOnTarget = await latestFrancisStatus(get, target, statusCreator);
   if (latestOnTarget) {
     if (latestOnTarget.state !== "success") {
       deny("latest " + STATUS_CONTEXT + " status on " + short(target) + " is " + String(latestOnTarget.state) + ", not success");
@@ -184,7 +200,7 @@ async function runGate(env, fetchImpl) {
   }
   notes.push("Deployed tree " + targetTree + " is identical to the reviewed head's tree.");
 
-  const latest = await latestFrancisStatus(get, head);
+  const latest = await latestFrancisStatus(get, head, statusCreator);
   if (!latest) deny("no " + STATUS_CONTEXT + " status on reviewed head " + short(head) + " of pull request #" + pr.number);
   if (latest.state !== "success") {
     deny("latest " + STATUS_CONTEXT + " status on " + short(head) + " is " + String(latest.state) + ", not success");
