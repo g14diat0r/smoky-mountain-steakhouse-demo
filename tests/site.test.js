@@ -135,7 +135,11 @@ function parseHeaders(text) {
       continue;
     }
     const trimmed = raw.trim();
-    assert.equal(trimmed.startsWith("!"), false, "header override syntax is not allowed: " + trimmed);
+    if (trimmed.startsWith("!")) {
+      assert.equal(trimmed, "! Access-Control-Allow-Origin", "unexpected header detach line: " + trimmed);
+      assert.ok(current, "detach line appeared before a path block");
+      continue;
+    }
     if (!/^\s/.test(raw)) {
       current = { path: trimmed, headers: {}, names: [] };
       blocks.push(current);
@@ -229,11 +233,13 @@ describe("Smoky Mountain static site", () => {
 
   it("parses a single deny-by-default headers block", () => {
     const raw = read(path.join(SITE, "_headers"));
-    assert.equal(/^\s*!/m.test(raw), false, "header override syntax is not allowed");
+    assert.match(raw, /^\s*! Access-Control-Allow-Origin\s*$/m);
+    assert.equal(/Access-Control-Allow-Origin\s*:/i.test(raw), false, "Access-Control-Allow-Origin must not be set");
     const blocks = parseHeaders(raw);
     assert.equal(blocks.length, 1, "site/_headers must contain a single block");
     assert.equal(blocks[0].path, "/*");
     const root = blocks[0];
+    assert.equal(Object.prototype.hasOwnProperty.call(root.headers, "Access-Control-Allow-Origin"), false);
 
     for (const [name, expected] of Object.entries(REQUIRED_HEADERS)) {
       assert.equal(root.headers[name], expected, "missing or incorrect header: " + name);
