@@ -1,11 +1,11 @@
-# Workers static assets prep for smoky-mountain-steakhouse-demo
+# Workers static assets for smoky-mountain-steakhouse-demo
 
-This repository is preparing to serve the same `site/` files from Cloudflare Workers static assets, next to the current Pages project. Nothing in this change deploys a Worker, creates a Worker, or changes DNS, routes, tokens, or any Cloudflare setting.
+This repository serves the same `site/` files from Cloudflare Workers static assets, next to the current Pages project. Merging to main starts a gated deploy run (after CI), which still needs Francis's pass and approval of the production environment.
 
 ## What this change adds
 
 - `wrangler.jsonc` describes an assets-only Worker named `smoky-mountain-steakhouse-demo`. There is no Worker script (`main`) and no assets binding. Static files in `./site` are served directly.
-- `.github/workflows/deploy-workers.yml` is a second production workflow named **Deploy Workers**. It uses the same CI `workflow_run` and `workflow_dispatch` triggers, the same job conditions, the same trusted Francis gate from the default branch, the same token and account ID checks, and the same `npm ci` install as `.github/workflows/deploy.yml`.
+- `.github/workflows/deploy-workers.yml` is a second production workflow named **Deploy Workers**. It uses the same CI `workflow_run` and `workflow_dispatch` triggers, the same job conditions, the same trusted Francis gate from the default branch, and the same `npm ci` install as `.github/workflows/deploy.yml`. The Workers workflow reads the per-Worker token from `CLOUDFLARE_WORKERS_API_TOKEN` and checks the account ID as a whole string.
 - `tests/workers-deploy.test.js` locks those workflow guarantees and the Wrangler config.
 - `.gitignore` ignores `.wrangler/` so local Wrangler state is not committed.
 
@@ -27,7 +27,7 @@ This repository is preparing to serve the same `site/` files from Cloudflare Wor
 }
 ```
 
-`not_found_handling` of `404-page` serves `site/404.html` with status 404 for unmatched paths. `html_handling` of `auto-trailing-slash` matches Pages pretty URLs: HTML files without a trailing slash, directory indexes with a trailing slash. `workers_dev` is true so a later deploy can be checked at smoky-mountain-steakhouse-demo.g14diat0r.workers.dev. `preview_urls` is false. The config has no routes and no custom domains.
+`not_found_handling` of `404-page` serves `site/404.html` with status 404 for unmatched paths. `html_handling` of `auto-trailing-slash` matches Pages pretty URLs: HTML files without a trailing slash, directory indexes with a trailing slash. `workers_dev` is true so the first deploy can be checked at smoky-mountain-steakhouse-demo.g14diat0r.workers.dev. Turn off `workers_dev` if a custom domain is attached later. `preview_urls` is false. The config has no routes and no custom domains.
 
 Wrangler stays pinned at 4.177.0. `package-lock.json` is unchanged.
 
@@ -38,14 +38,18 @@ Pages and Workers are meant to run together until a later cutover:
 | Target | Workflow | Command | Live URL today |
 | --- | --- | --- | --- |
 | Pages | `.github/workflows/deploy.yml` | `wrangler pages deploy site --project-name smoky-mountain-steakhouse-demo --branch main` | smoky-mountain-steakhouse-demo.pages.dev |
-| Workers | `.github/workflows/deploy-workers.yml` | `wrangler deploy` | not deployed by this change |
+| Workers | `.github/workflows/deploy-workers.yml` | `wrangler deploy` | smoky-mountain-steakhouse-demo.g14diat0r.workers.dev after the first gated deploy |
 
-The Pages workflow is unchanged. Pages deploys still serialize on `pages-production-deploy`. Workers deploys serialize on `workers-production-deploy`, so one platform cannot cancel the other. Both workflows still require Francis's security pass and approval on the `production` environment.
+The Pages workflow is unchanged. Pages deploys still serialize on `pages-production-deploy`. Eligible Workers deploys serialize on `workers-production-deploy`. Ignored Workers runs use their own concurrency group, so an ignored run cannot replace a pending Workers deploy. Both workflows still require Francis's security pass and approval on the `production` environment.
 
-The existing Cloudflare API token is scoped for Pages. A later Workers deploy will need a token that can edit Workers. That token change is outside this pull request.
+Store the per-Worker token as the production secret `CLOUDFLARE_WORKERS_API_TOKEN`. Exact permission: Account, Workers, Individual Workers, Editor, limited to just these two Workers: `wash-n-go-demo` and `smoky-mountain-steakhouse-demo`. The deploy step still exposes that secret to Wrangler as `CLOUDFLARE_API_TOKEN`.
 
-## This pull request deploys nothing
+Both Workers, `wash-n-go-demo` and `smoky-mountain-steakhouse-demo`, must exist before the first deploy, because a per-Worker token can't create them.
 
-Merging this change does not upload `site/` to Workers. The Workers workflow can run only after CI on `main` (or a manual dispatch), Francis's pass, and Mitchell's production approval, and only after a Worker named `smoky-mountain-steakhouse-demo` exists. This prep does not create that Worker.
+## Gated deploy after merge
+
+Merging to main starts a gated deploy run (after CI), which still needs Francis's pass and approval of the production environment. The Workers workflow can also run from a manual dispatch after the same gates. Both Workers must already exist before that first deploy.
+
+After the first deploy, check live headers.
 
 Local checks used during prep: `npm test`, `wrangler deploy --dry-run`, and `wrangler dev --local` against the live Pages site. Those checks do not publish anything.

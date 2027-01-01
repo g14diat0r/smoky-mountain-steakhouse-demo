@@ -89,8 +89,16 @@ describe("workers deploy workflow", () => {
     assert.match(deploy, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
     assert.match(deploy, /path: trusted-gate/);
     assert.match(deploy, /node trusted-gate\/scripts\/francis-gate\.cjs/);
-    assert.match(deploy, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+    assert.equal([...deploy.matchAll(/CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_WORKERS_API_TOKEN \}\}/g)].length, 2);
+    assert.equal(/secrets\.CLOUDFLARE_API_TOKEN/.test(workflow), false, "the Workers workflow must not fall back to the Pages token");
+    assert.match(pagesWorkflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+    assert.match(deploy, /if \[ -z "\$\{CLOUDFLARE_API_TOKEN\}" \]; then/);
+    assert.match(deploy, /CLOUDFLARE_API_TOKEN is not set on the production environment; refusing to deploy\./);
     assert.match(deploy, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ vars\.CLOUDFLARE_ACCOUNT_ID \}\}/);
+    assert.match(deploy, /name: Require a valid Cloudflare account ID\n        shell: bash\n/);
+    assert.match(deploy, /if ! \[\[ "\$CLOUDFLARE_ACCOUNT_ID" =~ \^\[0-9a-f\]\{32\}\$ \]\]; then/);
+    assert.match(deploy, /CLOUDFLARE_ACCOUNT_ID is missing or invalid; refusing to deploy\./);
+    assert.match(pagesWorkflow, /if ! printf '%s' "\$\{CLOUDFLARE_ACCOUNT_ID\}" \| grep -Eq '\^\[0-9a-f\]\{32\}\$'/);
     assert.match(deploy, /run: \.\/node_modules\/\.bin\/wrangler deploy\n/);
     assert.equal(/wrangler pages deploy/.test(workflow), false);
     assert.equal(workflow.includes("npx"), false, "the workflow must not resolve packages with npx");
@@ -132,7 +140,7 @@ describe("workers deploy workflow", () => {
   });
 
   it("serializes Workers deploys in a group separate from Pages", () => {
-    assert.match(workflow, /^concurrency:\n  group: workers-production-deploy\n  cancel-in-progress: false\n/m);
+    assert.match(workflow, /^concurrency:\n  group: \$\{\{ \(github\.event_name == 'workflow_dispatch' \|\| \(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.event == 'push' && github\.event\.workflow_run\.head_branch == 'main' && github\.event\.workflow_run\.head_repository\.full_name == github\.repository\)\) && 'workers-production-deploy' \|\| format\('workers-deploy-ignored-\{0\}', github\.run_id\) \}\}\n  cancel-in-progress: false\n/m);
     assert.equal(/pages-production-deploy/.test(workflow), false);
   });
 });
