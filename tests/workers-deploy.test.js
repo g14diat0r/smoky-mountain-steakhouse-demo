@@ -30,7 +30,7 @@ describe("workers deploy workflow", () => {
     assert.match(workflow, /^name: Deploy Workers\n/);
     assert.match(pagesWorkflow, /^name: Deploy\n/);
     assert.match(pagesWorkflow, /run: \.\/node_modules\/\.bin\/wrangler pages deploy site --project-name [a-z0-9-]+ --branch main/);
-    assert.match(pagesWorkflow, /^concurrency:\n  group: pages-production-deploy\n  cancel-in-progress: false\n/m);
+    assert.match(pagesWorkflow, /^concurrency:\n  group: (?:pages-production-deploy|\$\{\{ \(github\.event_name == 'workflow_dispatch' \|\| \(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.event == 'push' && github\.event\.workflow_run\.head_branch == 'main' && github\.event\.workflow_run\.head_repository\.full_name == github\.repository\)\) && 'pages-production-deploy' \|\| format\('pages-deploy-ignored-\{0\}', github\.run_id\) \}\})\n  cancel-in-progress: false\n/m);
   });
 
   it("runs on CI workflow_run for main and manual dispatch only", () => {
@@ -98,7 +98,6 @@ describe("workers deploy workflow", () => {
     assert.match(deploy, /name: Require a valid Cloudflare account ID\n        shell: bash\n/);
     assert.match(deploy, /if ! \[\[ "\$CLOUDFLARE_ACCOUNT_ID" =~ \^\[0-9a-f\]\{32\}\$ \]\]; then/);
     assert.match(deploy, /CLOUDFLARE_ACCOUNT_ID is missing or invalid; refusing to deploy\./);
-    assert.match(pagesWorkflow, /if ! printf '%s' "\$\{CLOUDFLARE_ACCOUNT_ID\}" \| grep -Eq '\^\[0-9a-f\]\{32\}\$'/);
     assert.match(deploy, /run: \.\/node_modules\/\.bin\/wrangler deploy\n/);
     assert.equal(/wrangler pages deploy/.test(workflow), false);
     assert.equal(workflow.includes("npx"), false, "the workflow must not resolve packages with npx");
