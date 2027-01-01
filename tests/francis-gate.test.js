@@ -429,9 +429,18 @@ describe("deploy workflow", () => {
     return next === -1 ? rest : rest.slice(0, next + 1);
   }
 
-  it("runs on pushes to main and manual dispatch only", () => {
-    assert.match(workflow, /^on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:\n/m);
+  it("runs on CI workflow_run for main and manual dispatch only", () => {
+    assert.match(workflow, /^on:\n  workflow_run:\n    workflows: \["CI"\]\n    types: \[completed\]\n    branches: \[main\]\n  workflow_dispatch:\n/m);
+    assert.equal(/^  push:/m.test(workflow), false);
     assert.equal(/pull_request/.test(workflow), false);
+    assert.match(workflow, /github\.event\.workflow_run\.conclusion == 'success'/);
+    assert.match(workflow, /github\.event\.workflow_run\.event == 'push'/);
+    assert.match(workflow, /github\.event\.workflow_run\.head_branch == 'main'/);
+    assert.match(workflow, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
+    for (const name of ["deploy-test", "francis-gate", "deploy"]) {
+      const job = jobBlock(name);
+      assert.match(job, /if: github\.event_name == 'workflow_dispatch' \|\| \(github\.event\.workflow_run\.conclusion == 'success' && github\.event\.workflow_run\.event == 'push' && github\.event\.workflow_run\.head_branch == 'main' && github\.event\.workflow_run\.head_repository\.full_name == github\.repository\)/);
+    }
   });
 
   it("keeps top-level permissions read-only and never writes", () => {
@@ -452,10 +461,17 @@ describe("deploy workflow", () => {
   it("runs the Francis gate as its own job after tests", () => {
     const gate = jobBlock("francis-gate");
     assert.match(gate, /needs: deploy-test/);
-    assert.match(gate, /node scripts\/francis-gate\.cjs/);
+    assert.match(gate, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
+    assert.match(gate, /path: trusted-gate/);
+    assert.match(gate, /persist-credentials: false/);
+    assert.match(gate, /node trusted-gate\/scripts\/francis-gate\.cjs/);
     assert.match(gate, /statuses: read/);
     assert.match(gate, /pull-requests: read/);
     assert.equal(/CLOUDFLARE/.test(gate), false, "the gate job must not see Cloudflare credentials");
+    assert.equal(/secrets\./.test(gate), false, "the gate job must not reference secrets");
+    assert.equal(/node scripts\/francis-gate\.cjs/.test(gate), false, "the gate job must not run the deployed commit's scripts");
+    assert.equal(/ref: \$\{\{ github\.sha \}\}/.test(gate), false, "the gate job must not check out the deployed commit");
+    assert.equal(/ref: \$\{\{ github\.event_name/.test(gate), false, "the gate job must not check out TARGET_SHA");
     assert.equal(/environment:/.test(gate), false);
   });
 
@@ -463,20 +479,25 @@ describe("deploy workflow", () => {
     const deploy = jobBlock("deploy");
     assert.match(deploy, /needs: francis-gate/);
     assert.match(deploy, /environment:\n      name: production\n      url: https:\/\/[a-z0-9-]+\.pages\.dev\n/);
-    assert.match(deploy, /node scripts\/francis-gate\.cjs/);
+    assert.match(deploy, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
+    assert.match(deploy, /path: trusted-gate/);
+    assert.match(deploy, /node trusted-gate\/scripts\/francis-gate\.cjs/);
     assert.match(deploy, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+    assert.match(deploy, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ vars\.CLOUDFLARE_ACCOUNT_ID \}\}/);
     assert.match(deploy, /run: \.\/node_modules\/\.bin\/wrangler pages deploy site --project-name [a-z0-9-]+ --branch main/);
     assert.equal(workflow.includes("npx"), false, "the workflow must not resolve packages with npx");
     assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_API_TOKEN/.test(deploy), false, "the token value must never be echoed");
+    assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_ACCOUNT_ID/.test(deploy), false, "the account ID value must never be echoed");
   });
 
   it("orders the deploy steps so the gate and secret check run before wrangler", () => {
     const deploy = jobBlock("deploy");
-    const gateAt = deploy.indexOf("node scripts/francis-gate.cjs");
+    const gateAt = deploy.indexOf("node trusted-gate/scripts/francis-gate.cjs");
     const secretAt = deploy.indexOf("CLOUDFLARE_API_TOKEN is not set");
+    const accountAt = deploy.indexOf("CLOUDFLARE_ACCOUNT_ID is missing or invalid");
     const installAt = deploy.indexOf("run: npm ci ");
     const wranglerAt = deploy.indexOf("./node_modules/.bin/wrangler pages deploy");
-    assert.equal(gateAt > -1 && secretAt > gateAt && installAt > secretAt && wranglerAt > installAt, true);
+    assert.equal(gateAt > -1 && secretAt > gateAt && accountAt > secretAt && installAt > accountAt && wranglerAt > installAt, true);
   });
   it("installs the pinned Wrangler from the committed lockfile without the Cloudflare token", () => {
     const deploy = jobBlock("deploy");

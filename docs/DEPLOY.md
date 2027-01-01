@@ -9,13 +9,15 @@ If either approval is missing, nothing is deployed.
 
 ## What runs
 
-`.github/workflows/deploy.yml` runs on every push to `main` and when started by hand with "Run workflow" (`workflow_dispatch`). It has three jobs:
+`.github/workflows/deploy.yml` runs when the `CI` workflow completes on `main` (`workflow_run`) and when started by hand with "Run workflow" (`workflow_dispatch`). It has three jobs. Every job runs only for `workflow_dispatch`, or when the completed CI run succeeded, was triggered by `push`, targeted `main`, and came from this repository. Pull request CI runs, fork runs, and failed CI runs do not deploy.
+
+The commit being deployed (`TARGET_SHA`) is `github.event.workflow_run.head_sha` for a `workflow_run`, and `github.sha` for `workflow_dispatch`. The Francis gate script is always checked out from the default branch into `trusted-gate`, so the gate logic comes from protected `main` rather than from the commit being deployed.
 
 | Job | What it does |
 | --- | --- |
-| `deploy-test` | Runs `npm test` on the commit being deployed. |
-| `francis-gate` | Runs `scripts/francis-gate.cjs`. Passes only if that commit came from exactly one merged pull request into `main`, the commit is still the tip of `main`, and either the latest `francis/security-review` status on that commit is `success`, or that commit has no Francis status, the pull request's final head has a latest status of `success`, and the deployed tree is identical to that head's tree. |
-| `deploy` | Waits for approval on the `production` environment. After approval it re-runs the Francis gate, checks that the Cloudflare token is present, installs the pinned Wrangler 4.177.0 with `npm ci` from the committed `package-lock.json`, and runs `./node_modules/.bin/wrangler pages deploy site --project-name smoky-mountain-steakhouse-demo --branch main`. |
+| `deploy-test` | Checks out `TARGET_SHA` and runs `npm test` on the commit being deployed. |
+| `francis-gate` | Checks out `scripts/francis-gate.cjs` from the default branch into `trusted-gate` and runs `node trusted-gate/scripts/francis-gate.cjs`. It does not check out or execute the deployed commit. Passes only if that commit came from exactly one merged pull request into `main`, the commit is still the tip of `main`, and either the latest `francis/security-review` status on that commit is `success`, or that commit has no Francis status, the pull request's final head has a latest status of `success`, and the deployed tree is identical to that head's tree. For `workflow_run`, the gate is given `GITHUB_REF=refs/heads/main`. For `workflow_dispatch`, it is given `github.ref`, so a dispatch from another branch still fails closed. |
+| `deploy` | Checks out `TARGET_SHA` and the trusted gate from the default branch. Waits for approval on the `production` environment. After approval it re-runs the trusted Francis gate, checks that the Cloudflare token is present, checks that the repository variable `CLOUDFLARE_ACCOUNT_ID` is 32 lowercase hex characters, installs the pinned Wrangler 4.177.0 with `npm ci` from the committed `package-lock.json`, and runs `./node_modules/.bin/wrangler pages deploy site --project-name smoky-mountain-steakhouse-demo --branch main`. |
 
 Wrangler is the repository's only npm dependency, pinned exactly as a devDependency in `package.json`. `package-lock.json` records every transitive dependency and its integrity hash, and `npm ci` fails if the lockfile does not match. The install step has no Cloudflare token in its environment and skips package install scripts (`--ignore-scripts`). The deploy step runs the locally installed binary, so it downloads no packages.
 
@@ -89,7 +91,7 @@ Do these in each repository, `smoky-mountain-steakhouse-demo`.
 1. Sign in at dash.cloudflare.com with the account that owns the Pages projects.
 2. Go to **My Profile**, then **API Tokens**, then **Create Token**, then **Custom token**. Cloudflare's current docs describe the same place as the profile icon, then **Settings**, then **API credentials**, then **API Tokens**, then **Create Token**, then **Create Custom Token**.
 3. Give the token only this permission: **Account**, then **Cloudflare Pages**, then **Edit**.
-4. Under **Account Resources**, choose **Include**, then the account `3528536e52b51f61b33d0e5bb2643227`.
+4. Under **Account Resources**, choose **Include**, then the Cloudflare account whose ID is stored in the repository variable `CLOUDFLARE_ACCOUNT_ID`.
 5. Create the token and copy it. Cloudflare shows it only once.
 
 The same token can be used for both demo repositories, or you can create one token per repository.
@@ -102,7 +104,7 @@ The same token can be used for both demo repositories, or you can create one tok
 
 Do not add it as a repository secret. As an environment secret it is only available to the approved `deploy` job.
 
-`CLOUDFLARE_ACCOUNT_ID` is not a secret. The workflow sets it directly.
+`CLOUDFLARE_ACCOUNT_ID` is not a secret. The ID lives in the repository variable `CLOUDFLARE_ACCOUNT_ID` (**Settings > Secrets and variables > Actions > Variables**). The workflow reads that variable and refuses to deploy if it is empty or not 32 lowercase hex characters.
 
 ### 4. Optional: make the Francis pass a merge requirement
 
@@ -112,7 +114,7 @@ In **Settings**, then **Branches**, edit the `main` protection rule and add `fra
 
 After Francis reviews this pull request, merge it. The merge commit itself was not produced from a Francis-passed head unless this pull request gets a `francis/security-review` status, so the first deploy run after merging is expected to stop at `francis-gate` unless Francis passes this pull request's head. Later changes deploy through their own pull requests.
 
-To deploy, open the **Deploy** workflow run for the commit on `main`. When `francis-gate` is green, `deploy` shows **Review deployments**. Select `production`, then **Approve and deploy**.
+To deploy, wait for the **CI** workflow to finish on `main`, then open the **Deploy** workflow run started by that completion (or start **Deploy** by hand on `main`). When `francis-gate` is green, `deploy` shows **Review deployments**. Select `production`, then **Approve and deploy**.
 
 ## Limits
 
