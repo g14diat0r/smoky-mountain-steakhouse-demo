@@ -79,6 +79,7 @@ describe("workers deploy workflow", () => {
     assert.equal(/ref: \$\{\{ github\.sha \}\}/.test(gate), false, "the gate job must not check out the deployed commit");
     assert.equal(/ref: \$\{\{ github\.event_name/.test(gate), false, "the gate job must not check out TARGET_SHA");
     assert.equal(/environment:/.test(gate), false);
+    assert.match(gate, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
   });
 
   it("gates the deploy job on the Francis check and the production environment", () => {
@@ -103,6 +104,19 @@ describe("workers deploy workflow", () => {
     assert.equal(workflow.includes("npx"), false, "the workflow must not resolve packages with npx");
     assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_API_TOKEN/.test(deploy), false, "the token value must never be echoed");
     assert.equal(/echo[^\n]*\$\{?CLOUDFLARE_ACCOUNT_ID/.test(deploy), false, "the account ID value must never be echoed");
+    assert.match(deploy, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
+  });
+
+  it("passes vars.FRANCIS_STATUS_CREATOR to both Workers gate steps", () => {
+    const gate = jobBlock("francis-gate");
+    const deploy = jobBlock("deploy");
+    const gateStep = gate.slice(gate.indexOf("Require Francis security pass"));
+    const deployStep = deploy.slice(deploy.indexOf("Re-check Francis security pass after approval"));
+    assert.match(gateStep, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
+    assert.match(deployStep, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
+    assert.match(gate, /node trusted-gate\/scripts\/francis-gate\.cjs/);
+    assert.match(deploy, /node trusted-gate\/scripts\/francis-gate\.cjs/);
+    assert.match(pagesWorkflow, /FRANCIS_STATUS_CREATOR: \$\{\{ vars\.FRANCIS_STATUS_CREATOR \}\}/);
   });
 
   it("orders the deploy steps so the gate and secret check run before wrangler", () => {

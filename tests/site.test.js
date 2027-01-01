@@ -236,10 +236,12 @@ describe("Smoky Mountain static site", () => {
     assert.match(raw, /^\s*! Access-Control-Allow-Origin\s*$/m);
     assert.equal(/Access-Control-Allow-Origin\s*:/i.test(raw), false, "Access-Control-Allow-Origin must not be set");
     const blocks = parseHeaders(raw);
-    assert.equal(blocks.length, 1, "site/_headers must contain a single block");
+    assert.equal(blocks.length, 2, "site/_headers must contain the /* block and the exact /*.js Content-Type rule");
     assert.equal(blocks[0].path, "/*");
+    assert.equal(blocks[1].path, "/*.js");
     const root = blocks[0];
     assert.equal(Object.prototype.hasOwnProperty.call(root.headers, "Access-Control-Allow-Origin"), false);
+    assert.equal(Object.prototype.hasOwnProperty.call(root.headers, "Content-Type"), false, "the /* block must not set Content-Type");
 
     for (const [name, expected] of Object.entries(REQUIRED_HEADERS)) {
       assert.equal(root.headers[name], expected, "missing or incorrect header: " + name);
@@ -263,6 +265,24 @@ describe("Smoky Mountain static site", () => {
     assert.equal(csp.includes("data:"), false);
     assert.equal(/\*/.test(csp), false, "CSP contains a wildcard");
     assert.equal(root.headers["Strict-Transport-Security"].includes("preload"), false);
+  });
+
+  it("sets a single JavaScript Content-Type without joining or duplicating it", () => {
+    const raw = read(path.join(SITE, "_headers"));
+    const blocks = parseHeaders(raw);
+    assert.equal(blocks.length, 2);
+    assert.equal(blocks[1].path, "/*.js");
+    assert.deepEqual(blocks[1].names, ["Content-Type"]);
+    assert.equal(blocks[1].headers["Content-Type"], "text/javascript; charset=utf-8");
+    assert.equal(blocks[1].headers["Content-Type"].includes(","), false, "Content-Type must not be comma-joined");
+    assert.equal((raw.match(/^[ \t]*Content-Type:/gim) || []).length, 1);
+    assert.match(raw, /^\/\*\.js\n  Content-Type: text\/javascript; charset=utf-8\n?$/m);
+    const scripts = jsFiles();
+    assert.equal(scripts.length > 0, true, "site must ship at least one .js file");
+    for (const file of scripts) {
+      const rel = "/" + path.relative(SITE, file).split(path.sep).join("/");
+      assert.equal(rel.endsWith(".js"), true, rel);
+    }
   });
 
   it("shows the return link and demo label on every page", () => {

@@ -9,7 +9,7 @@ This repository serves the same `site/` files from Cloudflare Workers static ass
 - `tests/workers-deploy.test.js` locks those workflow guarantees and the Wrangler config.
 - `.gitignore` ignores `.wrangler/` so local Wrangler state is not committed.
 
-`site/` is unchanged, including `site/_headers` with the strict Content-Security-Policy and the `! Access-Control-Allow-Origin` detach line. This repository has no `_redirects` file. Pretty-URL redirects (`/index.html` to `/`, `/menus` to `/menus/`) come from the platform.
+`site/_headers` keeps the strict Content-Security-Policy and the `! Access-Control-Allow-Origin` detach line, and adds a `/*.js` rule that sets `Content-Type: text/javascript; charset=utf-8`. This repository has no `_redirects` file. Pretty-URL redirects (`/index.html` to `/`, `/menus` to `/menus/`) come from the platform.
 
 ## Wrangler config
 
